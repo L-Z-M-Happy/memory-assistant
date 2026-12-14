@@ -1,8 +1,8 @@
-# WinMemoryCleaner 二次开发版综合架构说明
+# 内存助手综合架构说明
 
 ## 1. 项目概览
 
-本仓库是基于上游 WinMemoryCleaner 3.0.8 的本地二次开发版本。它使用 C# 4、.NET Framework 4.0、WPF 和 Windows 原生 API；运行时自动更新已移除，并加入轻度、标准、深度三级优化和可保存的自定义内存区域。具体本地行为以本文件、[本地版本说明](LOCAL_BUILD.md) 和 `src/` 实现为准。README 中的上游下载地址不代表本地构建产物。
+内存助手是一款面向 Windows 的轻量内存优化工具，使用 C# 4、.NET Framework 4.0、WPF 和 Windows 原生 API。它提供轻度、标准、深度三级优化和可保存的自定义内存区域，并移除了运行时自动更新。具体行为以本文件、[构建与验证记录](LOCAL_BUILD.md) 和 `src/` 实现为准。
 
 同一个 `WinMemoryCleaner.exe` 根据启动参数运行桌面界面、一次性静默优化、Windows 服务安装/卸载、服务本体或配置重置。
 

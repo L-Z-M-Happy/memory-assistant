@@ -26,6 +26,11 @@
         string MemoryBarTrackBackground { get; }
 
         /// <summary>
+        /// Gets the background color for input controls such as fields and sliders.
+        /// </summary>
+        string ControlBackground { get; }
+
+        /// <summary>
         /// Gets the primary background color.
         /// </summary>
         string PrimaryBackground { get; }

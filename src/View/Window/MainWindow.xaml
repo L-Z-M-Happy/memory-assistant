@@ -25,7 +25,7 @@
     <Border x:Name="RootBorder" Width="{Binding WindowWidth}" Background="{DynamicResource PrimaryBackground}"
             BorderBrush="{DynamicResource PrimaryBorder}" 
             BorderThickness="1" 
-            CornerRadius="12"
+            CornerRadius="18"
             IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}, FallbackValue=True}">
         <Grid>
             <Grid.RowDefinitions>
@@ -211,7 +211,7 @@
 
                     <!-- Settings: one control per row -->
                     <GroupBox Header="{Binding Path=(local:Localizer.String).Settings}"
-                              Margin="0, 3, 0, 0">
+                              Margin="0, 2, 0, 0">
                         <StackPanel>
                             <ComboBox ItemsSource="{x:Static local:Localizer.Languages}"
                                       MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
@@ -305,7 +305,7 @@
                     <!-- Editable memory regions: one checkbox per row -->
                     <GroupBox Header="{Binding MemoryAreaHeader}"
                               ToolTip="{Binding Path=(local:Localizer.String).OptimizationScope}"
-                              Margin="0, 3, 0, 0">
+                              Margin="0, 2, 0, 0">
                         <ItemsControl x:Name="MemoryAreasControl"
                                       ItemsSource="{Binding MemoryAreaItems}">
                             <ItemsControl.ItemsPanel>
@@ -329,13 +329,14 @@
 
                     <!-- Tray icon -->
                     <GroupBox Header="{Binding Path=(local:Localizer.String).TrayIcon}"
-                              Margin="0, 3, 0, 0">
+                              Margin="0, 2, 0, 0">
                         <ItemsControl ItemsSource="{Binding TrayIconItems}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <CheckBox Content="{Binding Name}"
                                               IsChecked="{Binding Value, Mode=TwoWay}"
                                               IsEnabled="{Binding IsEnabled}"
+                                              Style="{StaticResource SwitchCheckBox}"
                                               VerticalAlignment="Center" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -344,7 +345,7 @@
 
                     <!-- Process exclusion list -->
                     <GroupBox Header="{Binding Path=(local:Localizer.String).ProcessExclusionList}"
-                              Margin="0, 3, 0, 0">
+                              Margin="0, 2, 0, 0">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -428,7 +429,7 @@
 
                     <!-- Auto optimization -->
                     <GroupBox Header="{Binding Path=(local:Localizer.String).AutoOptimization}"
-                              Margin="0, 3, 0, 0">
+                              Margin="0, 2, 0, 0">
                         <StackPanel>
                             <TextBlock Text="{Binding AutoOptimizationMemoryIntervalDescription}" />
                             <Slider IsSnapToTickEnabled="True"
@@ -466,10 +467,10 @@
                 <Border Grid.Row="0"
                         Background="{DynamicResource SecondaryBackground}"
                         BorderBrush="{DynamicResource SecondaryBorder}"
-                        BorderThickness="1"
-                        CornerRadius="9"
+                        BorderThickness="0"
+                        CornerRadius="14"
                         KeyboardNavigation.TabNavigation="None"
-                        Margin="0, 4, 0, 0"
+                        Margin="0, 2, 0, 0"
                         Padding="7, 4">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -526,10 +527,10 @@
                 <Border Grid.Row="1"
                         Background="{DynamicResource SecondaryBackground}"
                         BorderBrush="{DynamicResource SecondaryBorder}"
-                        BorderThickness="1"
-                        CornerRadius="9"
+                        BorderThickness="0"
+                        CornerRadius="14"
                         KeyboardNavigation.TabNavigation="None"
-                        Margin="0, 4, 0, 0"
+                        Margin="0, 2, 0, 0"
                         Padding="7, 4"
                         Visibility="{Binding ShowVirtualMemory, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
                     <Grid>
@@ -630,14 +631,11 @@
                                 TabIndex="2" />
                         <Button x:Name="Optimize" Grid.Column="1"
                                 Command="{Binding OptimizeCommand}"
-                                Background="{DynamicResource Accent}"
-                                BorderBrush="{DynamicResource Accent}"
+                                Style="{StaticResource PrimaryActionButton}"
                                 Content="{Binding Path=(local:Localizer.String).Optimize}"
                                 MinWidth="70"
-                                FontWeight="SemiBold"
-                                Foreground="{DynamicResource AccentForeground}"
                                 HorizontalAlignment="Stretch"
-                                Padding="10, 4"
+                                Padding="10, 5"
                                 TabIndex="0" />
                     </Grid>
                 </Grid>

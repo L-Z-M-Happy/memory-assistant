@@ -1,12 +1,13 @@
-﻿{
-  "Accent": "#60CDFF",
-  "AccentForeground": "#003749",
-  "MemoryBarIndicatorBackground": "#64DDF3",
-  "MemoryBarTrackBackground": "#43617F",
-  "PrimaryBackground": "#1F1F1F",
-  "PrimaryBorder": "#333333",
-  "SecondaryBackground": "#292929",
-  "SecondaryBorder": "#3D3D3D",
-  "SecondaryDisabled": "#8A8A8A",
-  "SecondaryForeground": "#F3F3F3"
+{
+  "Accent": "#0B6BDA",
+  "AccentForeground": "#FFFFFF",
+  "ControlBackground": "#2C2C2E",
+  "MemoryBarIndicatorBackground": "#64D2FF",
+  "MemoryBarTrackBackground": "#21485F",
+  "PrimaryBackground": "#0B0B0D",
+  "PrimaryBorder": "#2C2C2E",
+  "SecondaryBackground": "#1C1C1E",
+  "SecondaryBorder": "#38383A",
+  "SecondaryDisabled": "#8E8E93",
+  "SecondaryForeground": "#F2F2F7"
 }

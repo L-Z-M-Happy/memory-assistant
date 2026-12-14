@@ -1,8 +1,8 @@
 # 内存助手
 
-Windows 内存清理工具 **WinMemoryCleaner 3.0.8** 的本地改版，使用 C#、.NET Framework 4.0 与 WPF 开发。保留原生 Windows 内存清理能力，重新设计了更适合日常使用的界面和托盘读数。
+内存助手是一款面向 Windows 的轻量内存优化工具，使用 C#、.NET Framework 4.0 与 WPF 开发，提供分等级内存清理、自动优化、进程排除、全局热键和系统托盘百分比读数。
 
-> 本项目是个人改版，与 WinMemoryCleaner 上游官方没有隶属关系。原始项目遵循 GPL-3.0，详见 [LICENSE](LICENSE)。
+> 底层 Windows 内存管理逻辑遵循 GPL-3.0，许可与来源说明见 [LICENSE](LICENSE) 及文末致谢。
 
 ## 界面
 
@@ -20,6 +20,7 @@ Windows 内存清理工具 **WinMemoryCleaner 3.0.8** 的本地改版，使用 C
 
 ## 特色
 
+- iOS 风格视觉：圆角分组卡片、圆形勾选、蓝色滑块、胶囊主操作按钮和拨动开关。
 - 无页面滚动的精简 WPF 界面，完整界面与紧凑模式同为 372 DIP 宽；设置和内存区域采用两列选项平铺以压缩高度。
 - 物理内存、虚拟内存使用圆弧进度显示，保留使用量与可用量摘要。
 - 应用图标为蓝色玻璃底板、RAM 内存条与清扫刷组合图案。
@@ -76,10 +77,9 @@ src/
 
 本仓库的 `dist/` 目录保留了可运行构建产物，便于直接试用。
 
-## Credits
+## 致谢与许可
 
-- 上游项目：[IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner)
-- 原始版本：WinMemoryCleaner 3.0.8
-- 许可证：[GNU General Public License v3.0](LICENSE)
+- 底层 Windows 内存管理实现致谢开源项目 [IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner)。
+- 许可证：[GNU General Public License v3.0](LICENSE)。
 
-本改版主要调整了界面布局、图标、托盘百分比显示和本地构建验证流程，底层 Windows 内存清理逻辑来自上游项目。
+界面布局、iOS 风格控件、图标、托盘百分比显示和构建验证流程为本项目的独立设计。
