@@ -14,10 +14,10 @@ namespace WinMemoryCleaner
         /// </summary>  
         public static void Run()
         {
-            // 2.9+  
+            // Never copy user-writable HKCU settings into the privileged HKLM store at startup.
+            // Legacy migration required an explicit administrator action and is intentionally retired.
             if (App.Version >= new Version(2, 9))
             {
-                MigrateSettingsFromCurrentUserToLocalMachine();
                 RemoveStartupRegistry();
             }
             // 3.0+

@@ -65,15 +65,18 @@ namespace WinMemoryCleaner
         protected override void OnRender(DrawingContext drawingContext)
         {
             base.OnRender(drawingContext);
-            var thickness = Math.Max(1d, StrokeThickness);
-            var availableWidth = Math.Max(0d, ActualWidth - thickness);
-            var availableHeight = Math.Max(0d, ActualHeight - thickness);
+            var requestedThickness = double.IsNaN(StrokeThickness) || double.IsInfinity(StrokeThickness) ? 6d : StrokeThickness;
+            var thickness = Math.Max(1d, requestedThickness);
+            // The widest pass is the indicator glow (thickness + 5); radius must reserve that paint.
+            var outerThickness = thickness + 5d;
+            var availableWidth = Math.Max(0d, ActualWidth - outerThickness);
+            var availableHeight = Math.Max(0d, ActualHeight - outerThickness);
             // The arc spans 240 degrees and uses 1.5 radii vertically; reserve room for rounded caps.
             var radius = Math.Min(availableWidth / 2d, availableHeight / 1.52d);
             if (radius <= 1d)
                 return;
 
-            var center = new Point(ActualWidth / 2d, thickness / 2d + radius);
+            var center = new Point(ActualWidth / 2d, outerThickness / 2d + radius);
             var track = TrackBrush ?? Brushes.Gray;
             var indicator = IndicatorBrush ?? Brushes.DodgerBlue;
 

@@ -21,7 +21,13 @@ namespace WinMemoryCleaner
         {
             if (startup)
             {
-                if (!desktop.SetStartup(enabled)) throw new InvalidOperationException(Localizer.String.Invalid);
+                if (!desktop.SetStartup(enabled))
+                {
+                    var windows = desktop as WindowsDesktopIntegration;
+                    throw windows != null && windows.LastStartupError != null
+                        ? windows.LastStartupError
+                        : new InvalidOperationException(Localizer.String.Invalid);
+                }
             }
             else desktop.SetShortcut(enabled);
         }

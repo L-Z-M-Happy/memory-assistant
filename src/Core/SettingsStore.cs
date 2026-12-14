@@ -27,10 +27,12 @@ namespace WinMemoryCleaner
     internal sealed class MemorySettingsStore : ISettingsStore
     {
         internal readonly SettingsData Data = new SettingsData();
+        internal int WriteCount;
         public void Replace(SettingsData replacement)
         {
             lock (Data)
             {
+                WriteCount++;
                 foreach (var entry in replacement.Values) Data.Values[entry.Key] = entry.Value;
                 Data.Exclusions.Clear();
                 Data.Exclusions.UnionWith(replacement.Exclusions);
@@ -50,6 +52,7 @@ namespace WinMemoryCleaner
         {
             lock (Data)
             {
+                WriteCount++;
                 foreach (var entry in changes) Data.Values[entry.Key] = entry.Value;
                 Data.Exclusions.ExceptWith(removals);
                 Data.Exclusions.UnionWith(additions);

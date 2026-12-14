@@ -1,7 +1,9 @@
 using NUnit.Framework;
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Input;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
@@ -247,6 +249,34 @@ namespace WinMemoryCleaner.Test
                     {
                         Localizer.Language = originalLanguage;
                     }
+                }
+            }
+
+            [Test]
+            public void Localization_AllEmbeddedLanguages_DefineEveryStringProperty()
+            {
+                var stringProperties = typeof(Localization)
+                    .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(property => property.PropertyType == typeof(string))
+                    .Select(property => property.Name)
+                    .ToList();
+                var resources = typeof(Localizer).Assembly.GetManifestResourceNames()
+                    .Where(name => name.StartsWith(Constants.App.LocalizationResourcePath, StringComparison.OrdinalIgnoreCase) &&
+                                   name.EndsWith(Constants.App.EmbeddedResourcePathExtension, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                Assert.GreaterOrEqual(stringProperties.Count, 90);
+                Assert.AreEqual(30, resources.Count);
+
+                foreach (var resource in resources)
+                {
+                    string json;
+                    using (var stream = typeof(Localizer).Assembly.GetManifestResourceStream(resource))
+                    using (var reader = new StreamReader(stream))
+                        json = reader.ReadToEnd();
+
+                    foreach (var property in stringProperties)
+                        StringAssert.Contains("\"" + property + "\"", json, "{0} is missing {1}", resource, property);
                 }
             }
         }

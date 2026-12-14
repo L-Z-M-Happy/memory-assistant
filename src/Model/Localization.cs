@@ -650,6 +650,24 @@ namespace WinMemoryCleaner
             private set { _resetCloseRunningApp = value; }
         }
 
+        private string _language;
+        /// <summary>Gets the language selector label.</summary>
+        [DataMember]
+        public string Language
+        {
+            get { return _language ?? "Language"; }
+            private set { _language = value; }
+        }
+
+        private string _fontSize;
+        /// <summary>Gets the font-size slider label.</summary>
+        [DataMember]
+        public string FontSize
+        {
+            get { return _fontSize ?? "Font size"; }
+            private set { _fontSize = value; }
+        }
+
         private string _noWorkingSetsOptimized;
         [DataMember]
         public string NoWorkingSetsOptimized

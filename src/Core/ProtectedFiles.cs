@@ -36,12 +36,18 @@ namespace WinMemoryCleaner
             var owner = security.GetOwner(typeof(SecurityIdentifier));
             if (!Administrators.Equals(owner) && !SystemAccount.Equals(owner))
                 throw new UnauthorizedAccessException("The deployment directory is not owned by Administrators or SYSTEM.");
+
+            var hasAllowRule = false;
             foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
             {
                 if (rule.AccessControlType != AccessControlType.Allow) continue;
+                hasAllowRule = true;
                 if ((rule.FileSystemRights & WriteRights) != 0 && !Administrators.Equals(rule.IdentityReference) && !SystemAccount.Equals(rule.IdentityReference))
                     throw new UnauthorizedAccessException("The deployment directory permits an untrusted writer.");
             }
+
+            if (!hasAllowRule)
+                throw new UnauthorizedAccessException("The deployment directory has no explicit allow rules.");
         }
 
         internal static void VerifyFile(string path)

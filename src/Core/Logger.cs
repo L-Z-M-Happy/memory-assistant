@@ -322,8 +322,12 @@ namespace WinMemoryCleaner
                     throw new ArgumentNullException("log");
 
                 var message = log.Message;
+                var traceEnabled = log.Level == Enums.Log.Levels.Debug ? IsDebugEnabled :
+                    log.Level == Enums.Log.Levels.Information ? IsInformationEnabled :
+                    log.Level == Enums.Log.Levels.Warning ? IsWarningEnabled :
+                    log.Level == Enums.Log.Levels.Error && IsErrorEnabled;
 
-                // Write plain message to console if enabled (user-friendly)
+                // Write plain message to console if enabled (user-friendly), even when trace is disabled.
                 if (IsConsoleEnabled && !string.IsNullOrEmpty(message))
                 {
                     try
@@ -336,29 +340,28 @@ namespace WinMemoryCleaner
                     }
                 }
 
-                // Write structured JSON to Trace listeners (EventLog, etc.)
+                if (!traceEnabled)
+                    return;
+
+                // Serialize only when a listener can consume the structured record.
                 message = Helper.Serialize(log);
 
                 switch (log.Level)
                 {
                     case Enums.Log.Levels.Debug:
-                        if (IsDebugEnabled)
-                            Trace.WriteLine(message);
+                        Trace.WriteLine(message);
                         break;
 
                     case Enums.Log.Levels.Information:
-                        if (IsInformationEnabled)
-                            Trace.TraceInformation(message);
+                        Trace.TraceInformation(message);
                         break;
 
                     case Enums.Log.Levels.Warning:
-                        if (IsWarningEnabled)
-                            Trace.TraceWarning(message);
+                        Trace.TraceWarning(message);
                         break;
 
                     case Enums.Log.Levels.Error:
-                        if (IsErrorEnabled)
-                            Trace.TraceError(message);
+                        Trace.TraceError(message);
                         break;
                 }
             }

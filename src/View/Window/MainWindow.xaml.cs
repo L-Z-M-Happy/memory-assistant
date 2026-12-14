@@ -58,7 +58,7 @@ namespace WinMemoryCleaner
                 _viewModel.OnLanguageChangeCompleted += Refresh;
                 _viewModel.OnNavigateUriCommandCompleted += OnNavigateUriCommandCompleted;
                 _viewModel.OnOptimizeCommandCompleted += OnOptimizeCommandCompleted;
-                _viewModel.OnRemoveProcessFromExclusionListCommandCompleted += () => SetFocusTo(ProcessExclusionList);
+                _viewModel.OnRemoveProcessFromExclusionListCommandCompleted += OnRemoveProcessFromExclusionListCommandCompleted;
             }
 
             // Slider
@@ -86,17 +86,59 @@ namespace WinMemoryCleaner
         private void OnMainWindowClosed(object sender, EventArgs e)
         {
             _compactAnimationVersion++;
-            if (_viewModel != null)
-                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            BeginAnimation(HeightProperty, null);
+            ContentGrid.CacheMode = null;
+            if (_viewModel == null)
+                return;
+
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.OnAddProcessToExclusionListCommandCompleted -= OnAddProcessToExclusionListCommandCompleted;
+            _viewModel.OnLanguageChangeCompleted -= Refresh;
+            _viewModel.OnNavigateUriCommandCompleted -= OnNavigateUriCommandCompleted;
+            _viewModel.OnOptimizeCommandCompleted -= OnOptimizeCommandCompleted;
+            _viewModel.OnRemoveProcessFromExclusionListCommandCompleted -= OnRemoveProcessFromExclusionListCommandCompleted;
+        }
+
+        private void OnRemoveProcessFromExclusionListCommandCompleted()
+        {
+            // The clicked remove button leaves the tree; wait until IsBusy is released and layout settles.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_viewModel == null || !IsLoaded) return;
+                SetFocusTo(AddProcessButton);
+                if (!AddProcessButton.IsKeyboardFocused) SetFocusTo(Processes);
+                if (!Processes.IsKeyboardFocused) SetFocusTo(Optimize);
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        /// <summary>
+        /// Restores keyboard focus to the primary action after any show/restore path.
+        /// </summary>
+        internal void RestoreFocusToOptimize()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!IsLoaded || !IsVisible) return;
+                SetFocusTo(Optimize, force: true);
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (!IsLoaded || _viewModel == null)
+            if (_viewModel == null)
                 return;
 
-            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == "CompactMode")
+            if (!string.IsNullOrEmpty(e.PropertyName) && e.PropertyName != "CompactMode")
+                return;
+
+            // VM notifications may be raised by monitor/optimization threads; never touch WPF state there.
+            DispatcherHelper.Post(() =>
+            {
+                if (_viewModel == null || !IsLoaded)
+                    return;
+
                 ApplyCompactState(_viewModel.CompactMode, true);
+            });
         }
 
         private void ApplyCompactState(bool compact, bool animate)
@@ -200,6 +242,7 @@ namespace WinMemoryCleaner
             WindowState = WindowState.Normal;
             Activate();
             Focus();
+            RestoreFocusToOptimize();
             handled = true;
             return IntPtr.Zero;
         }
@@ -216,9 +259,27 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Called when the add process to exclusion list command is completed.
         /// </summary>
-        private void OnAddProcessToExclusionListCommandCompleted()
+        private void OnAddProcessToExclusionListCommandCompleted(string process)
         {
-            ProcessExclusionScrollViewer.ScrollToEnd();
+            // Exclusions are sorted, so reveal the new row after the collection has been laid out.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_viewModel == null) return;
+
+                var target = ProcessExclusionList.Items.Cast<object>()
+                    .FirstOrDefault(item => string.Equals(item as string, process, StringComparison.OrdinalIgnoreCase));
+                if (target != null)
+                {
+                    var container = ProcessExclusionList.ItemContainerGenerator.ContainerFromItem(target) as FrameworkElement;
+                    if (container != null)
+                    {
+                        container.BringIntoView();
+                        return;
+                    }
+                }
+
+                ProcessExclusionScrollViewer.ScrollToEnd();
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         /// <summary>
@@ -382,34 +443,6 @@ namespace WinMemoryCleaner
                 _viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
 
             SetFocusTo(Optimize);
-        }
-
-        /// <summary>
-        /// Called when a tray icon checkbox is checked.
-        /// </summary>
-        /// <param name="sender">The sender.</param>
-        /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
-        private void OnTrayIconItemCheckBoxChecked(object sender, RoutedEventArgs e)
-        {
-            var checkBox = sender as CheckBox;
-            if (checkBox == null)
-                return;
-
-            SetFocusTo(checkBox);
-        }
-
-        /// <summary>
-        /// Called when a tray icon checkbox is unchecked.
-        /// </summary>
-        /// <param name="sender">The sender.</param>
-        /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
-        private void OnTrayIconItemCheckBoxUnchecked(object sender, RoutedEventArgs e)
-        {
-            var checkBox = sender as CheckBox;
-            if (checkBox == null)
-                return;
-
-            SetFocusTo(checkBox);
         }
 
         /// <summary>

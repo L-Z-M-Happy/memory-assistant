@@ -1,7 +1,10 @@
 using NUnit.Framework;
 using System;
+using System.ComponentModel;
 using System.Linq;
+using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -54,6 +57,105 @@ namespace WinMemoryCleaner.Test
             Assert.GreaterOrEqual(contrast, 4.5, "Normal-size action text must remain readable.");
             Assert.IsTrue(background.IsFrozen);
             Assert.IsTrue(foreground.IsFrozen);
+        }
+
+        [Test]
+        public void TrayMemoryIconSurvivesOptimizationWithAnUnchangedPercentage()
+        {
+            using (var notifyIcon = new System.Windows.Forms.NotifyIcon())
+            using (var service = new NotificationService(notifyIcon))
+            {
+                var memory = new Memory(Mocker.CreateMemoryStatusEx(memoryLoad: 50));
+                service.Update(memory, false);
+                service.Update(memory, true);
+                service.Update(memory, false);
+
+                var memoryField = typeof(NotificationService).GetField("_memoryIcon", BindingFlags.Instance | BindingFlags.NonPublic);
+                var rotationField = typeof(NotificationService).GetField("_rotationIcons", BindingFlags.Instance | BindingFlags.NonPublic);
+                var memoryIcon = (System.Drawing.Icon)memoryField.GetValue(service);
+                var rotationIcons = (System.Drawing.Icon[])rotationField.GetValue(service);
+
+                Assert.IsNotNull(memoryIcon);
+                Assert.IsFalse(rotationIcons.Contains(notifyIcon.Icon));
+                Assert.DoesNotThrow(() => { using (var bitmap = memoryIcon.ToBitmap()) { } });
+            }
+        }
+
+        [Test]
+        public void OptimizationSetupFailureReleasesTheLifecycleGate()
+        {
+            using (var vm = new MainViewModel(new TestComputerService(), new TestHotkeyService(), new TestNotificationService(), false))
+            {
+                PropertyChangedEventHandler throwing = (sender, args) =>
+                {
+                    if (args.PropertyName == "IsOptimizationRunning")
+                        throw new InvalidOperationException("injected notification failure");
+                };
+                vm.PropertyChanged += throwing;
+                try { Assert.DoesNotThrow(() => vm.OptimizeCommand.Execute(null)); }
+                finally { vm.PropertyChanged -= throwing; }
+
+                Assert.IsTrue(RegressionTests.WaitUntil(() => vm.CanOptimize, 1000));
+                Assert.IsFalse(vm.IsOptimizationRunning);
+                Assert.IsFalse(vm.IsBusy);
+            }
+        }
+
+        [Test]
+        public void ProtectedExecutableOnlyAcceptsProgramFilesDescendants()
+        {
+            Assert.IsTrue(ProtectedExecutable.IsUnder(@"C:\Program Files\MemoryAssistant\App.exe", @"C:\Program Files"));
+            Assert.IsTrue(ProtectedExecutable.IsUnder(@"C:\Program Files (x86)\MemoryAssistant\App.exe", @"C:\Program Files (x86)"));
+            Assert.IsFalse(ProtectedExecutable.IsUnder(@"C:\Program Files2\MemoryAssistant\App.exe", @"C:\Program Files"));
+            Assert.IsFalse(ProtectedExecutable.IsUnder(@"C:\Users\Owner\Downloads\App.exe", @"C:\Program Files"));
+        }
+
+        [Test]
+        public void ProtectedSecurityRejectsAnEmptyDacl()
+        {
+            var administrators = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+            var security = new System.Security.AccessControl.DirectorySecurity();
+            security.SetOwner(administrators);
+            security.SetAccessRuleProtection(true, false);
+            Assert.Throws<UnauthorizedAccessException>(() => ProtectedFiles.VerifySecurity(security));
+        }
+
+        [Test]
+        public void MemoryArcGaugeKeepsItsGlowInsideTheLayoutBounds()
+        {
+            const int width = 70;
+            const int height = 40;
+            const int offset = 20;
+            var gauge = new MemoryArcGauge
+            {
+                Width = width,
+                Height = height,
+                Value = 100,
+                StrokeThickness = 5,
+                TrackBrush = Brushes.Gray,
+                IndicatorBrush = Brushes.DodgerBlue
+            };
+            var host = new Canvas { Width = 110, Height = 80, Background = Brushes.Transparent };
+            Canvas.SetLeft(gauge, offset);
+            Canvas.SetTop(gauge, offset);
+            host.Children.Add(gauge);
+            host.Measure(new Size(110, 80));
+            host.Arrange(new Rect(0, 0, 110, 80));
+            host.UpdateLayout();
+
+            var bitmap = new RenderTargetBitmap(110, 80, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(host);
+            var pixels = new byte[110 * 80 * 4];
+            bitmap.CopyPixels(pixels, 110 * 4, 0);
+
+            for (var y = 0; y < 80; y++)
+            for (var x = 0; x < 110; x++)
+            {
+                var alpha = pixels[(y * 110 + x) * 4 + 3];
+                if (alpha == 0) continue;
+                Assert.That(x >= offset && x < offset + width && y >= offset && y < offset + height,
+                    "Gauge paint escaped its bounds at ({0}, {1}).", x, y);
+            }
         }
 
         [Test]

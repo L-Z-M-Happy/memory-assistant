@@ -22,7 +22,7 @@ namespace WinMemoryCleaner
 
         private int _currentRotationAngle;
         private Icon _currentIcon;
-        private bool _disposed;
+        private volatile bool _disposed;
         private readonly Icon _imageIcon;
         private Icon _memoryIcon;
         private int _memoryIconPercentage = -1;
@@ -65,7 +65,7 @@ namespace WinMemoryCleaner
                 DispatcherHelper.Post(Initialize);
                 return;
             }
-            if (_notifyIcon == null)
+            if (_disposed || _notifyIcon == null)
                 return;
 
             // Notification Areas (Menu)
@@ -176,7 +176,7 @@ namespace WinMemoryCleaner
 
                 try
                 {
-                    if (_currentIcon != null && _currentIcon != _imageIcon && !IsCachedRotationIcon(_currentIcon))
+                    if (_currentIcon != null && _currentIcon != _imageIcon && _currentIcon != _memoryIcon && !IsCachedRotationIcon(_currentIcon))
                     {
                         _currentIcon.Dispose();
                         _currentIcon = null;
@@ -285,13 +285,17 @@ namespace WinMemoryCleaner
 
             var icons = new Icon[_rotationIcons.Length];
             for (var frame = 0; frame < icons.Length; frame++)
-                icons[frame] = CreateMemoryRingIcon(percentage, frame);
+            {
+                var rendered = CreateMemoryRingIcon(percentage, frame);
+                if (rendered != null && !ReferenceEquals(rendered, _imageIcon))
+                    icons[frame] = rendered;
+            }
 
             var previous = _rotationIcons;
             _rotationIcons = icons;
             _rotationPercentage = percentage;
             foreach (var icon in previous)
-                if (icon != null && icon != _currentIcon)
+                if (icon != null && icon != _currentIcon && !ReferenceEquals(icon, _imageIcon))
                     icon.Dispose();
         }
 
@@ -315,10 +319,15 @@ namespace WinMemoryCleaner
 
             try
             {
+                var rendered = CreateMemoryRingIcon(percentage, -1);
+                // A failed render returns the shared fallback icon. Never cache or dispose it.
+                if (rendered == null || ReferenceEquals(rendered, _imageIcon))
+                    return rendered ?? _imageIcon;
+
                 var previous = _memoryIcon;
-                _memoryIcon = CreateMemoryRingIcon(percentage, -1);
+                _memoryIcon = rendered;
                 _memoryIconPercentage = percentage;
-                if (previous != null) previous.Dispose();
+                if (previous != null && !ReferenceEquals(previous, _imageIcon)) previous.Dispose();
                 return _memoryIcon;
             }
             catch
@@ -480,6 +489,9 @@ namespace WinMemoryCleaner
             // Multi-threading trick
             DispatcherHelper.Post(delegate
             {
+                if (_disposed || _notifyIcon == null)
+                    return;
+
                 Mouse.OverrideCursor = running ? Cursors.Wait : null;
 
                 if (_notifyIcon.ContextMenuStrip != null)
@@ -502,7 +514,7 @@ namespace WinMemoryCleaner
                 DispatcherHelper.Post(() => Notify(message, title, timeout, icon));
                 return;
             }
-            if (_notifyIcon == null)
+            if (_disposed || _notifyIcon == null)
                 return;
 
             try
@@ -604,7 +616,7 @@ namespace WinMemoryCleaner
                     _notifyIcon.Icon = newIcon;
                     _currentIcon = newIcon;
 
-                    if (oldIcon != null && oldIcon != _imageIcon && oldIcon != newIcon && !IsCachedRotationIcon(oldIcon))
+                    if (oldIcon != null && oldIcon != _imageIcon && oldIcon != _memoryIcon && oldIcon != newIcon && !IsCachedRotationIcon(oldIcon))
                     {
                         try
                         {

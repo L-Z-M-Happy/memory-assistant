@@ -64,11 +64,6 @@
             <!-- Styles (Base) -->
             <Style x:Key="FrameworkElementBase" TargetType="{x:Type FrameworkElement}">
                 <Setter Property="SnapsToDevicePixels" Value="True" />
-                <Style.Triggers>
-                    <Trigger Property="IsFocused" Value="True">
-                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                    </Trigger>
-                </Style.Triggers>
             </Style>
             <Style x:Key="ControlBase" TargetType="{x:Type Control}" BasedOn="{StaticResource FrameworkElementBase}">
                 <Setter Property="Background" Value="{DynamicResource SecondaryBackground}" />
@@ -140,7 +135,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <ContentPresenter Grid.Column="0" HorizontalAlignment="Left" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="0" HorizontalAlignment="Stretch" RecognizesAccessKey="True" VerticalAlignment="Center" />
                                 <Border x:Name="SwitchTrack" Grid.Column="1" Background="{DynamicResource SecondaryBorder}" CornerRadius="11" Height="22" Margin="10, 0, 0, 0" VerticalAlignment="Center" Width="38">
                                     <Ellipse x:Name="SwitchThumb" Fill="#FFFFFF" Height="18" HorizontalAlignment="Left" Margin="2, 0, 0, 0" VerticalAlignment="Center" Width="18">
                                         <Ellipse.Effect>
@@ -156,6 +151,9 @@
                                     <Setter TargetName="SwitchThumb" Property="Margin" Value="0, 0, 2, 0" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource Accent}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
@@ -221,12 +219,16 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="{x:Type CheckBox}">
-                            <StackPanel HorizontalAlignment="Stretch" Orientation="Horizontal" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
-                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8.5" Height="17" Name="CheckBoxBorder" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" Width="17">
+                            <Grid HorizontalAlignment="Stretch" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8.5" Height="17" Name="CheckBoxBorder" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" VerticalAlignment="Center" Width="17">
                                     <Path Data="F1 M 9.97498,1.22334L 4.6983,9.09834L 4.52164,9.09834L 0,5.19331L 1.27664,3.52165L 4.255,6.08833L 8.33331,1.52588e-005L 9.97498,1.22334 Z " Fill="{DynamicResource AccentForeground}" Height="10" Margin="2.5" Name="eliCheck" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" Stretch="Uniform" Visibility="Collapsed" Width="10" />
                                 </Border>
-                                <ContentPresenter HorizontalAlignment="Left" Margin="7, -1, 0, 0" Name="ContentPresenter" RecognizesAccessKey="True" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" VerticalAlignment="Center" />
-                            </StackPanel>
+                                <ContentPresenter Grid.Column="1" HorizontalAlignment="Stretch" Margin="7, -1, 0, 0" Name="ContentPresenter" RecognizesAccessKey="True" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" VerticalAlignment="Center" />
+                            </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="CheckBoxBorder" Property="Background" Value="{DynamicResource Accent}" />
@@ -712,7 +714,16 @@
                     </Setter.Value>
                 </Setter>
             </Style>
-            <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource ControlBase}" />
+            <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource ControlBase}">
+                <Setter Property="MaxWidth" Value="340" />
+                <Setter Property="ContentTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <TextBlock MaxWidth="320" Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <!-- Separator -->
             <Style TargetType="{x:Type Separator}" BasedOn="{StaticResource ControlBase}" x:Key="{x:Static MenuItem.SeparatorStyleKey}">
                 <Setter Property="Margin" Value="0" />

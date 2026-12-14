@@ -352,21 +352,8 @@ namespace WinMemoryCleaner
                                 MainWindow.ShowInTaskbar = true;
 
                                 // Focus the Optimize button when restoring from notification area
-                                MainWindow.Dispatcher.BeginInvoke((Action)(() =>
-                                {
-                                    var mainWindow = MainWindow as MainWindow;
-
-                                    if (mainWindow != null)
-                                    {
-                                        var optimizeButton = mainWindow.FindName("Optimize") as UIElement;
-
-                                        if (optimizeButton != null)
-                                        {
-                                            Keyboard.Focus(optimizeButton);
-                                            FocusManager.SetFocusedElement(mainWindow, optimizeButton);
-                                        }
-                                    }
-                                }), DispatcherPriority.ApplicationIdle);
+                                var restoredWindow = MainWindow as MainWindow;
+                                if (restoredWindow != null) restoredWindow.RestoreFocusToOptimize();
                                 break;
 
                             case Visibility.Visible:
@@ -421,7 +408,7 @@ namespace WinMemoryCleaner
                                 {
                                     int appId;
 
-                                    if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) != Constants.Windows.SystemErrorCode.ErrorSuccess)
+                                    if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) == Constants.Windows.SystemErrorCode.ErrorSuccess)
                                         NativeMethods.AllowSetForegroundWindow(appId);
 
                                     NativeMethods.PostMessage(appHandle, RestoreWindowMessage, IntPtr.Zero, IntPtr.Zero);
@@ -462,6 +449,7 @@ namespace WinMemoryCleaner
                                 mainWindow.WindowState = WindowState.Normal;
                                 mainWindow.Activate();
                                 mainWindow.Focus();
+                                mainWindow.RestoreFocusToOptimize();
                             });
                         }, null, Timeout.Infinite, false);
 
@@ -477,8 +465,22 @@ namespace WinMemoryCleaner
                         // Subscribe to power events
                         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
-                        if (!RunOnStartup(Settings.RunOnStartup))
+                        var startupRequested = Settings.RunOnStartup;
+                        if (!RunOnStartup(startupRequested))
+                        {
                             ReportStartupTaskFailure();
+
+                            // Portable copies are not a safe target for an elevated logon task.
+                            if (startupRequested && !ProtectedExecutable.IsTrusted(App.Path))
+                            {
+                                try { RunOnStartup(false); }
+                                catch (Exception error) { Logger.Error(error); }
+
+                                Settings.RunOnStartup = false;
+                                try { Settings.Save(); }
+                                catch (Exception error) { Logger.Error(error); }
+                            }
+                        }
                         ReleaseMemory();
                         break;
 
@@ -577,7 +579,8 @@ namespace WinMemoryCleaner
             // Optimize App Working Set
             try
             {
-                NativeMethods.EmptyWorkingSet(Process.GetCurrentProcess().Handle);
+                using (var process = Process.GetCurrentProcess())
+                    NativeMethods.EmptyWorkingSet(process.Handle);
             }
             catch (Exception)
             {
@@ -656,31 +659,11 @@ namespace WinMemoryCleaner
 
             try
             {
-                var process = Process.GetCurrentProcess();
-
-                try
-                {
-                    process.PriorityBoostEnabled = priorityBoostEnabled;
-                }
-                catch
-                {
-                    // ignored
-                }
-
-                try
-                {
-                    process.PriorityClass = processPriorityClass;
-                }
-                catch
-                {
-                    // ignored
-                }
-
-                foreach (ProcessThread thread in process.Threads)
+                using (var process = Process.GetCurrentProcess())
                 {
                     try
                     {
-                        thread.PriorityBoostEnabled = priorityBoostEnabled;
+                        process.PriorityBoostEnabled = priorityBoostEnabled;
                     }
                     catch
                     {
@@ -689,11 +672,36 @@ namespace WinMemoryCleaner
 
                     try
                     {
-                        thread.PriorityLevel = threadPriorityLevel;
+                        process.PriorityClass = processPriorityClass;
                     }
                     catch
                     {
                         // ignored
+                    }
+
+                    foreach (ProcessThread thread in process.Threads)
+                    {
+                        try
+                        {
+                            thread.PriorityBoostEnabled = priorityBoostEnabled;
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+
+                        try
+                        {
+                            thread.PriorityLevel = threadPriorityLevel;
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+                        finally
+                        {
+                            thread.Dispose();
+                        }
                     }
                 }
             }

@@ -86,5 +86,7 @@
   "ErrorStartupTask": "無法修改自動啟動工作，已中止服務設定。",
   "OptimizationCustom": "自訂",
   "OptimizationCustomDescription": "依手動勾選的記憶體區域清理。點擊還原箭頭可還原目前等級預設；全部取消勾選時不執行最佳化。",
-  "OptimizationRestorePreset": "還原目前等級預設"
+  "OptimizationRestorePreset": "還原目前等級預設",
+  "Language": "語言",
+  "FontSize": "字型大小"
 }

@@ -86,5 +86,7 @@
   "ErrorStartupTask": "无法修改自启动任务，已中止服务配置。",
   "OptimizationCustom": "自定义",
   "OptimizationCustomDescription": "按手动勾选的内存区域清理。点击恢复箭头可还原当前等级预设；全部取消勾选时不执行优化。",
-  "OptimizationRestorePreset": "恢复当前等级预设"
+  "OptimizationRestorePreset": "恢复当前等级预设",
+  "Language": "语言",
+  "FontSize": "字体大小"
 }

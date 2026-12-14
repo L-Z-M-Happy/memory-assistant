@@ -116,6 +116,9 @@ namespace WinMemoryCleaner
             LastStartupError = null;
             try
             {
+                // A HighestAvailable task must never point at a user-writable executable.
+                if (enabled) ProtectedExecutable.Verify(App.Path);
+
                 // Task Scheduler 1.0 has no run-level model. XP has no UAC; use its user Run key.
                 if (Environment.OSVersion.Version.Major < 6)
                 {
@@ -151,6 +154,9 @@ namespace WinMemoryCleaner
             var path = Path.Combine(programs, Constants.App.Shortcut);
             var legacyPath = Path.Combine(programs, Constants.App.LegacyShortcut);
             if (!enabled) { DeleteShortcut(path); DeleteShortcut(legacyPath); return; }
+            if ((File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) ||
+                (File.Exists(legacyPath) && (File.GetAttributes(legacyPath) & FileAttributes.ReparsePoint) != 0))
+                throw new IOException("Refusing to overwrite a shortcut that is a reparse point.");
             var link = (ShellInterop.IShellLink)new ShellInterop.ShellLink();
             try
             {

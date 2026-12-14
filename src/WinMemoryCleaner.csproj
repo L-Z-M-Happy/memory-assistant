@@ -124,6 +124,7 @@
     <Compile Include="Service\HotKeyService.cs" />
     <Compile Include="Model\Memory\OptimizationResult.cs" />
     <Compile Include="Model\Memory\OptimizationCompletedEventArgs.cs" />
+    <Compile Include="Core\ProtectedExecutable.cs" />
     <Compile Include="Core\ProtectedFiles.cs" />
     <Compile Include="Core\FileIntegrity.cs" />
     <Compile Include="Core\OptimizationPolicy.cs" />

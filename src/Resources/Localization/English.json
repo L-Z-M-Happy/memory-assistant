@@ -86,5 +86,7 @@
   "ErrorStartupTask": "The startup task could not be changed. Service configuration was aborted.",
   "OptimizationCustom": "Custom",
   "OptimizationCustomDescription": "Uses the checked memory areas. Use the reset arrow to restore the selected preset. No checked areas means no optimization.",
-  "OptimizationRestorePreset": "Restore the selected preset"
+  "OptimizationRestorePreset": "Restore the selected preset",
+  "Language": "Language",
+  "FontSize": "Font size"
 }

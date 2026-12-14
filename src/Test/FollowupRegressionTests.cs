@@ -268,6 +268,32 @@ namespace WinMemoryCleaner.Test
             }
         }
 
+        [Test]
+        public void SliderSizedSettingsCoalesceWritesAndFlushOnceOnDispose()
+        {
+            _store.WriteCount = 0;
+            using (var vm = new MainViewModel(new TestComputerService(), new TestHotkeyService(), new TestNotificationService(), false))
+            {
+                Assert.AreEqual(0, _store.WriteCount, "Constructing the view model must not rewrite unchanged settings.");
+                vm.AutoOptimizationInterval = 5;
+                vm.AutoOptimizationInterval = 6;
+                vm.AutoOptimizationInterval = 7;
+                vm.AutoOptimizationMemoryUsage = 15;
+                vm.AutoOptimizationMemoryUsage = 20;
+                vm.FontSize = 16;
+                vm.FontSize = 17;
+                Assert.AreEqual(0, _store.WriteCount, "Dragging a slider must not persist on every tick.");
+                Assert.AreEqual(7, Settings.AutoOptimizationInterval);
+                Assert.AreEqual(20, Settings.AutoOptimizationMemoryUsage);
+                Assert.AreEqual(17, Settings.FontSize);
+            }
+
+            Assert.AreEqual(1, _store.WriteCount, "Disposing the view model must flush the pending edits once.");
+            Assert.AreEqual(7, Convert.ToInt32(_store.Data.Values["AutoOptimizationInterval"], CultureInfo.InvariantCulture));
+            Assert.AreEqual(20, Convert.ToInt32(_store.Data.Values["AutoOptimizationMemoryUsage"], CultureInfo.InvariantCulture));
+            Assert.AreEqual(17, Convert.ToDouble(_store.Data.Values["FontSize"], CultureInfo.InvariantCulture));
+        }
+
         [TestCase(999.0, 72.0)]
         [TestCase(-1.0, 14.0)]
         [TestCase(double.NaN, 14.0)]

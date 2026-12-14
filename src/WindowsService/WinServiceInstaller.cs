@@ -45,13 +45,15 @@ namespace WinMemoryCleaner
         /// </summary>
         public static void Install()
         {
+            var source = Assembly.GetExecutingAssembly().Location;
+            ProtectedExecutable.Verify(source);
+
             Uninstall();
 
-            var executable = ServiceDeployment.Deploy(Assembly.GetExecutingAssembly().Location);
+            var executable = ServiceDeployment.Deploy(source);
 
             ManagedInstallerClass.InstallHelper(new[]
             {
-                "/LogFile=" + Constants.App.Name + ".log",
                 "/LogToConsole=true",
                 executable
             });
@@ -126,6 +128,10 @@ namespace WinMemoryCleaner
         public static void Uninstall()
         {
             if (!WinService.IsInstalled) return;
+
+            var executable = Assembly.GetExecutingAssembly().Location;
+            ProtectedExecutable.Verify(executable);
+
             using (var service = new ServiceController(Constants.App.Name))
             {
                 if (service.Status != ServiceControllerStatus.Stopped)
@@ -136,8 +142,7 @@ namespace WinMemoryCleaner
             }
             ManagedInstallerClass.InstallHelper(new[]
             {
-                "/Uninstall", "/LogFile=" + Constants.App.Name + ".log", "/LogToConsole=true",
-                Assembly.GetExecutingAssembly().Location
+                "/Uninstall", "/LogToConsole=true", executable
             });
             var deadline = DateTime.UtcNow.AddSeconds(30);
             while (WinService.IsInstalled)

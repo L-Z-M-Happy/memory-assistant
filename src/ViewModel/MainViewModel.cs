@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -8,6 +9,7 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WpfApplication = System.Windows.Application;
 
 namespace WinMemoryCleaner
@@ -48,6 +50,10 @@ namespace WinMemoryCleaner
         private byte _optimizationProgressTotal = byte.MaxValue;
         private byte _optimizationProgressValue = byte.MinValue;
         private string _selectedProcess;
+        private DispatcherTimer _settingsSaveTimer;
+        private int _settingsSavePending;
+        private Enums.Priority? _appliedRunOnPriority;
+        private bool _windowBoundsSubscribed;
         private ObservableCollection<ObservableItem<bool>> _trayIconItems;
         private ObservableCollection<SolidColorBrush> _brushes;
         private ObservableCollection<ObservableItem<bool>> _memoryAreaItems;
@@ -74,6 +80,10 @@ namespace WinMemoryCleaner
             _computerService = computerService;
             _hotKeyService = hotKeyService;
             _serviceInstalled = serviceInstalled ?? (() => WinService.IsInstalled);
+            _appliedRunOnPriority = Settings.RunOnPriority;
+
+            if (startMonitors && WpfApplication.Current != null)
+                SubscribeWindowBoundsNotifications();
 
             Settings.SaveFailed += OnSettingsSaveFailed;
 
@@ -157,22 +167,13 @@ namespace WinMemoryCleaner
             get { return Settings.AutoOptimizationInterval; }
             set
             {
-                try
-                {
-                    IsBusy = true;
-
-                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
-
-                    Settings.AutoOptimizationInterval = value;
-                    Settings.Save();
-
-                    RaisePropertyChanged();
-                    RaisePropertyChanged(() => AutoOptimizationMemoryIntervalDescription);
-                }
-                finally
-                {
-                    IsBusy = false;
-                }
+                var normalized = Math.Max(0, Math.Min(168, value));
+                var changed = Settings.AutoOptimizationInterval != normalized;
+                _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                Settings.AutoOptimizationInterval = normalized;
+                RaisePropertyChanged();
+                RaisePropertyChanged(() => AutoOptimizationMemoryIntervalDescription);
+                if (changed) QueueSettingsSave();
             }
         }
 
@@ -187,22 +188,13 @@ namespace WinMemoryCleaner
             get { return Settings.AutoOptimizationMemoryUsage; }
             set
             {
-                try
-                {
-                    IsBusy = true;
-
-                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
-
-                    Settings.AutoOptimizationMemoryUsage = value;
-                    Settings.Save();
-
-                    RaisePropertyChanged();
-                    RaisePropertyChanged(() => AutoOptimizationMemoryUsageDescription);
-                }
-                finally
-                {
-                    IsBusy = false;
-                }
+                var normalized = Math.Max(0, Math.Min(100, value));
+                var changed = Settings.AutoOptimizationMemoryUsage != normalized;
+                _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+                Settings.AutoOptimizationMemoryUsage = normalized;
+                RaisePropertyChanged();
+                RaisePropertyChanged(() => AutoOptimizationMemoryUsageDescription);
+                if (changed) QueueSettingsSave();
             }
         }
 
@@ -434,18 +426,13 @@ namespace WinMemoryCleaner
             get { return Settings.FontSize; }
             set
             {
-                try
-                {
-                    IsBusy = true;
-
-                    Settings.FontSize = value;
-                    Settings.Save();
-                    RefreshFontSize();
-                }
-                finally
-                {
-                    IsBusy = false;
-                }
+                var normalized = double.IsNaN(value) || double.IsInfinity(value) || value <= 0
+                    ? 14d
+                    : Math.Max(10d, Math.Min(72d, value));
+                var changed = Math.Abs(Settings.FontSize - normalized) > double.Epsilon;
+                if (changed) Settings.FontSize = normalized;
+                RefreshFontSize();
+                if (changed) QueueSettingsSave();
             }
         }
 
@@ -901,6 +888,7 @@ namespace WinMemoryCleaner
                     var priority = value ? Enums.Priority.Low : Enums.Priority.Normal;
 
                     App.SetPriority(priority);
+                    _appliedRunOnPriority = priority;
 
                     Settings.RunOnPriority = priority;
                     Settings.Save();
@@ -1332,11 +1320,6 @@ namespace WinMemoryCleaner
                     NotificationService.Update(Computer.Memory, IsOptimizationRunning);
 
                     RaisePropertyChanged();
-
-                    var useTransparentBackgroundItem = TrayIconItems.FirstOrDefault(item => item.Name == Localizer.String.UseTransparentBackground);
-
-                    if (useTransparentBackgroundItem != null)
-                        useTransparentBackgroundItem.IsEnabled = value;
                 }
                 finally
                 {
@@ -1506,12 +1489,15 @@ namespace WinMemoryCleaner
         protected virtual void Dispose(bool disposing)
         {
             if (!disposing) return;
+            try { FlushPendingSettingsSave(); }
+            catch (Exception error) { Logger.Error(error); }
             lock (_lifecycleLock)
             {
                 if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
                 _cancellationTokenSource.Cancel();
             }
             Settings.SaveFailed -= OnSettingsSaveFailed;
+            UnsubscribeWindowBoundsNotifications();
             _computerService.OnOptimizeProgressUpdate -= OnOptimizeProgressUpdate;
             if (_hotKeyService != null) _hotKeyService.Dispose();
             // Joining from the UI cannot block a worker on Dispatcher.Invoke: notifications only post.
@@ -1575,7 +1561,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Occurs when [on add process to exclusion list command completed].
         /// </summary>
-        public event Action OnAddProcessToExclusionListCommandCompleted;
+        public event Action<string> OnAddProcessToExclusionListCommandCompleted;
 
         /// <summary>
         /// Occurs when [on language change completed].
@@ -1615,7 +1601,7 @@ namespace WinMemoryCleaner
                 if (!changed) return;
                 RaisePropertyChanged(() => Processes);
                 RaisePropertyChanged(() => ProcessExclusionList);
-                DispatcherHelper.Post(() => { if (OnAddProcessToExclusionListCommandCompleted != null) OnAddProcessToExclusionListCommandCompleted(); });
+                DispatcherHelper.Post(() => { if (OnAddProcessToExclusionListCommandCompleted != null) OnAddProcessToExclusionListCommandCompleted(process); });
             }
             finally { IsBusy = false; }
         }
@@ -1630,27 +1616,83 @@ namespace WinMemoryCleaner
                 try
                 {
                     if (IsBusy || _disposed != 0) continue;
-                    App.SetPriority(Settings.RunOnPriority);
+                    ApplyRunOnPriority();
                     RunScheduledOptimizationCheck();
                 }
                 catch (Exception error) { Logger.Error(error); }
             }
         }
 
+        private void ApplyRunOnPriority()
+        {
+            var priority = Settings.RunOnPriority;
+            if (_appliedRunOnPriority == priority) return;
+
+            App.SetPriority(priority);
+            _appliedRunOnPriority = priority;
+        }
+
+        private void SubscribeWindowBoundsNotifications()
+        {
+            try
+            {
+                SystemEvents.DisplaySettingsChanged += OnSystemDisplaySettingsChanged;
+                SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
+                _windowBoundsSubscribed = true;
+            }
+            catch (Exception error) { Logger.Error(error); }
+        }
+
+        private void UnsubscribeWindowBoundsNotifications()
+        {
+            if (!_windowBoundsSubscribed) return;
+            _windowBoundsSubscribed = false;
+            try
+            {
+                SystemEvents.DisplaySettingsChanged -= OnSystemDisplaySettingsChanged;
+                SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
+            }
+            catch (Exception error) { Logger.Error(error); }
+        }
+
+        private void OnSystemDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            RaiseWindowBoundsChanged();
+        }
+
+        private void OnSystemUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (e.Category == UserPreferenceCategory.General || e.Category == UserPreferenceCategory.Desktop || e.Category == UserPreferenceCategory.Window)
+                RaiseWindowBoundsChanged();
+        }
+
+        private void RaiseWindowBoundsChanged()
+        {
+            DispatcherHelper.Post(() =>
+            {
+                if (_disposed != 0) return;
+                RaisePropertyChanged(() => WindowWidth);
+                RaisePropertyChanged(() => WindowMaximumHeight);
+            });
+        }
+
         internal void RunScheduledOptimizationCheck()
         {
-            if (IsBusy || _disposed != 0 || !CanOptimize || _serviceInstalled()) return;
-            if (Settings.AutoOptimizationInterval > 0 && DateTimeOffset.Now.Subtract(_lastAutoOptimizationByInterval).TotalHours >= Settings.AutoOptimizationInterval)
+            var interval = Settings.AutoOptimizationInterval;
+            var memoryUsage = Settings.AutoOptimizationMemoryUsage;
+            if ((interval <= 0 && memoryUsage <= 0) || IsBusy || _disposed != 0 || !CanOptimize || _serviceInstalled()) return;
+
+            if (interval > 0 && DateTimeOffset.Now.Subtract(_lastAutoOptimizationByInterval).TotalHours >= interval)
             {
-                OptimizeAsync(Enums.Memory.Optimization.Reason.Schedule);
-                _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                if (OptimizeAsync(Enums.Memory.Optimization.Reason.Schedule))
+                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
             }
-            else if (Settings.AutoOptimizationMemoryUsage > 0 && DateTimeOffset.Now.Subtract(_lastAutoOptimizationByMemoryUsage).TotalMinutes >= Constants.App.AutoOptimizationMemoryUsageInterval)
+            else if (memoryUsage > 0 && DateTimeOffset.Now.Subtract(_lastAutoOptimizationByMemoryUsage).TotalMinutes >= Constants.App.AutoOptimizationMemoryUsageInterval)
             {
                 Memory sample;
-                if (!_computerService.TryGetMemory(out sample) || sample.Physical.Free.Percentage >= Settings.AutoOptimizationMemoryUsage) return;
-                OptimizeAsync(Enums.Memory.Optimization.Reason.LowMemory);
-                _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+                if (!_computerService.TryGetMemory(out sample) || sample.Physical.Free.Percentage >= memoryUsage) return;
+                if (OptimizeAsync(Enums.Memory.Optimization.Reason.LowMemory))
+                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
             }
         }
 
@@ -1718,6 +1760,7 @@ namespace WinMemoryCleaner
             IsBusy = true;
             NotificationService.Update(Computer.Memory, true);
             App.SetPriority(Settings.RunOnPriority);
+            _appliedRunOnPriority = Settings.RunOnPriority;
             Memory before;
             var hasBefore = _computerService.TryGetMemory(out before);
             var result = selection.Execute(_computerService, reason);
@@ -1746,24 +1789,26 @@ namespace WinMemoryCleaner
         /// Optimize
         /// </summary>
         /// <param name="reason">Optimization reason</param>
-        private void OptimizeAsync(Enums.Memory.Optimization.Reason reason)
+        private bool OptimizeAsync(Enums.Memory.Optimization.Reason reason)
         {
             lock (_lifecycleLock)
             {
-                if (_disposed != 0 || !CanOptimize || Interlocked.CompareExchange(ref _optimizationGate, 1, 0) != 0) return;
+                if (_disposed != 0 || !CanOptimize || Interlocked.CompareExchange(ref _optimizationGate, 1, 0) != 0) return false;
+
                 _optimizationCompleted.Reset();
                 var requestId = unchecked(++_optimizationRequestId);
-                IsOptimizationRunning = true;
-                LastOptimizationSucceeded = false;
-                var selection = OptimizationPolicy.Capture(Computer.OperatingSystem);
-                var areas = selection.Areas;
-                OptimizationProgressStep = Localizer.String.Optimize;
-                OptimizationProgressValue = 0;
-                OptimizationProgressPercentage = 0;
-                OptimizationProgressTotal = (byte)(new BitArray(new[] { (int)areas }).OfType<bool>().Count(value => value) + 1);
                 try
                 {
-                    ThreadPool.QueueUserWorkItem(_ =>
+                    IsOptimizationRunning = true;
+                    LastOptimizationSucceeded = false;
+                    var selection = OptimizationPolicy.Capture(Computer.OperatingSystem);
+                    var areas = selection.Areas;
+                    OptimizationProgressStep = Localizer.String.Optimize;
+                    OptimizationProgressValue = 0;
+                    OptimizationProgressPercentage = 0;
+                    OptimizationProgressTotal = (byte)(new BitArray(new[] { (int)areas }).OfType<bool>().Count(value => value) + 1);
+
+                    if (!ThreadPool.QueueUserWorkItem(_ =>
                     {
                         try { if (!_monitorToken.IsCancellationRequested) Optimize(reason, selection); }
                         catch (Exception error)
@@ -1791,14 +1836,32 @@ namespace WinMemoryCleaner
                                 DispatcherHelper.Post(() => PublishOptimizationCompleted(completion));
                             }
                         }
-                    });
+                    }))
+                        throw new InvalidOperationException("The optimization worker could not be queued.");
+
+                    return true;
                 }
-                catch
+                catch (Exception error)
                 {
-                    IsOptimizationRunning = false;
+                    Logger.Error(error);
+                    try
+                    {
+                        IsOptimizationRunning = false;
+                        IsBusy = false;
+                        NotificationService.Update(Computer.Memory, false);
+                    }
+                    catch (Exception cleanupError) { Logger.Error(cleanupError); }
+
                     Interlocked.Exchange(ref _optimizationGate, 0);
                     _optimizationCompleted.Set();
-                    throw;
+
+                    if (Settings.ShowOptimizationNotifications)
+                    {
+                        try { Notify(error.GetMessage(), icon: Enums.Icon.Notification.Error); }
+                        catch (Exception notifyError) { Logger.Error(notifyError); }
+                    }
+
+                    return false;
                 }
             }
         }
@@ -1939,6 +2002,60 @@ namespace WinMemoryCleaner
             NotificationService.Initialize();
             NotificationService.Update(Computer.Memory, IsOptimizationRunning);
             RaisePropertyChanged(string.Empty);
+        }
+
+        private void QueueSettingsSave()
+        {
+            if (_disposed != 0) return;
+
+            var app = WpfApplication.Current;
+            if (app == null || app.Dispatcher == null)
+            {
+                Settings.Save();
+                return;
+            }
+
+            if (!app.Dispatcher.CheckAccess())
+            {
+                app.Dispatcher.BeginInvoke((Action)QueueSettingsSave);
+                return;
+            }
+
+            if (_settingsSaveTimer == null)
+            {
+                _settingsSaveTimer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher)
+                {
+                    Interval = TimeSpan.FromMilliseconds(250)
+                };
+                _settingsSaveTimer.Tick += OnSettingsSaveTimerTick;
+            }
+
+            Interlocked.Exchange(ref _settingsSavePending, 1);
+            _settingsSaveTimer.Stop();
+            _settingsSaveTimer.Start();
+        }
+
+        private void OnSettingsSaveTimerTick(object sender, EventArgs e)
+        {
+            var timer = sender as DispatcherTimer;
+            if (timer != null) timer.Stop();
+
+            if (Interlocked.Exchange(ref _settingsSavePending, 0) != 0 && _disposed == 0)
+                Settings.Save();
+        }
+
+        private void FlushPendingSettingsSave()
+        {
+            var timer = _settingsSaveTimer;
+            _settingsSaveTimer = null;
+            if (timer != null)
+            {
+                timer.Stop();
+                timer.Tick -= OnSettingsSaveTimerTick;
+            }
+
+            if (Interlocked.Exchange(ref _settingsSavePending, 0) != 0)
+                Settings.Save();
         }
 
         private void OnSettingsSaveFailed(Exception error)

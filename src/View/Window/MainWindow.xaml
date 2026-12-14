@@ -57,8 +57,9 @@
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <!-- Help Button -->
-                    <Button Background="Transparent" 
-                            BorderBrush="Transparent" 
+                    <Button x:Name="HelpButton"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
                             BorderThickness="0"
                             AutomationProperties.Name="{Binding Path=(local:Localizer.String).Help}"
                             Click="OnHelpButtonClick"
@@ -206,6 +207,11 @@
             <Border Grid.Row="1"
                     x:Name="ExpandedHost"
                     ClipToBounds="True">
+                <ScrollViewer x:Name="ExpandedScrollViewer"
+                              CanContentScroll="False"
+                              Focusable="False"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="7, 0, 7, 0"
                             x:Name="ContentGrid">
 
@@ -216,6 +222,7 @@
                             <ComboBox ItemsSource="{x:Static local:Localizer.Languages}"
                                       MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
                                       SelectedValue="{Binding Language}"
+                                      AutomationProperties.Name="{Binding Path=(local:Localizer.String).Language}"
                                       HorizontalAlignment="Stretch"
                                       VerticalAlignment="Center"
                                       VerticalContentAlignment="Center" />
@@ -238,6 +245,7 @@
                                         Minimum="{Binding FontSizeMinimum}"
                                         Name="FontSizeSlider"
                                         TickFrequency="1"
+                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).FontSize}"
                                         ToolTip="{Binding FontSize, StringFormat={}{0:0.##}}"
                                         Value="{Binding FontSize}"
                                         VerticalAlignment="Center" />
@@ -276,6 +284,7 @@
                                               MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
                                               SelectedValue="{Binding OptimizationModifiers}"
                                               SelectedValuePath="Key"
+                                              AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
                                               HorizontalAlignment="Stretch"
                                               VerticalAlignment="Center"
                                               VerticalContentAlignment="Center" />
@@ -288,6 +297,7 @@
                                               ItemsSource="{Binding KeyboardKeys}"
                                               MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
                                               SelectedValue="{Binding OptimizationKey}"
+                                              AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
                                               HorizontalAlignment="Stretch"
                                               VerticalAlignment="Center"
                                               VerticalContentAlignment="Center" />
@@ -333,11 +343,12 @@
                         <ItemsControl ItemsSource="{Binding TrayIconItems}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding Value, Mode=TwoWay}"
+                                    <CheckBox IsChecked="{Binding Value, Mode=TwoWay}"
                                               IsEnabled="{Binding IsEnabled}"
                                               Style="{StaticResource SwitchCheckBox}"
-                                              VerticalAlignment="Center" />
+                                              VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </CheckBox>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -369,12 +380,14 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <Button Grid.Column="1"
+                                <Button x:Name="AddProcessButton"
+                                        Grid.Column="1"
                                         Content="+"
                                         Command="{Binding AddProcessToExclusionListCommand}"
                                         CommandParameter="{Binding ElementName=Processes, Path=Text}"
                                         Margin="4, 0, 0, 0"
                                         Padding="9, 0, 9, 0"
+                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add}"
                                         HorizontalAlignment="Stretch"
                                         ToolTip="{Binding Path=(local:Localizer.String).Add}" />
                             </Grid>
@@ -410,6 +423,7 @@
                                                         Content="-"
                                                         Grid.Column="0"
                                                         Padding="7, 0, 7, 0"
+                                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
                                                         ToolTip="{Binding Path=(local:Localizer.String).Remove}"
                                                         VerticalAlignment="Center" />
                                                 <TextBlock Foreground="{DynamicResource SecondaryForeground}"
@@ -438,6 +452,8 @@
                                     Minimum="0"
                                     Name="AutoOptimizationIntervalSlider"
                                     TickFrequency="1"
+                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).AutoOptimizationInterval}"
+                                    AutomationProperties.HelpText="{Binding AutoOptimizationMemoryIntervalDescription}"
                                     Value="{Binding AutoOptimizationInterval}"
                                     VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AutoOptimizationMemoryUsageDescription}" />
@@ -447,12 +463,15 @@
                                     Minimum="0"
                                     Name="AutoOptimizationMemoryUsageSlider"
                                     TickFrequency="1"
+                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).WhenFreePhysicalMemoryIsBelow}"
+                                    AutomationProperties.HelpText="{Binding AutoOptimizationMemoryUsageWarning}"
                                     ToolTip="{Binding AutoOptimizationMemoryUsageWarning}"
                                     Value="{Binding AutoOptimizationMemoryUsage}"
                                     VerticalAlignment="Center" />
                         </StackPanel>
                     </GroupBox>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
 
             <!-- Fixed footer: stacked memory cards and stacked primary actions -->
@@ -506,11 +525,13 @@
                         </StackPanel>
                         <Grid Grid.Column="1" Width="70" Height="40" Margin="5, 0, 0, 0" VerticalAlignment="Center">
                             <local:MemoryArcGauge Value="{Binding Computer.Memory.Physical.Used.Percentage}"
+                                                  AutomationProperties.Name="{Binding PhysicalMemoryHeader}"
                                                   TrackBrush="{DynamicResource MemoryBarTrackBackground}"
                                                   IndicatorBrush="{DynamicResource MemoryBarIndicatorBackground}"
                                                   StrokeThickness="5" />
                             <StackPanel HorizontalAlignment="Center" Margin="0, 5, 0, 0" VerticalAlignment="Center">
                                 <TextBlock HorizontalAlignment="Center"
+                                           FontSize="13"
                                            FontWeight="SemiBold"
                                            Text="{Binding Computer.Memory.Physical.Used.Percentage, StringFormat={}{0}%}" />
                                 <TextBlock HorizontalAlignment="Center"
@@ -567,11 +588,13 @@
                         </StackPanel>
                         <Grid Grid.Column="1" Width="70" Height="40" Margin="5, 0, 0, 0" VerticalAlignment="Center">
                             <local:MemoryArcGauge Value="{Binding Computer.Memory.Virtual.Used.Percentage}"
+                                                  AutomationProperties.Name="{Binding VirtualMemoryHeader}"
                                                   TrackBrush="{DynamicResource MemoryBarTrackBackground}"
                                                   IndicatorBrush="{DynamicResource MemoryBarIndicatorBackground}"
                                                   StrokeThickness="5" />
                             <StackPanel HorizontalAlignment="Center" Margin="0, 5, 0, 0" VerticalAlignment="Center">
                                 <TextBlock HorizontalAlignment="Center"
+                                           FontSize="13"
                                            FontWeight="SemiBold"
                                            Text="{Binding Computer.Memory.Virtual.Used.Percentage, StringFormat={}{0}%}" />
                                 <TextBlock HorizontalAlignment="Center"
@@ -644,9 +667,11 @@
                 <Grid Grid.Row="2"
                       Margin="0, 4, 0, 0"
                       Height="Auto"
+                      AutomationProperties.Name="{Binding OptimizationProgressStep}"
                       Visibility="{Binding IsOptimizationRunning, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Hidden}}"
                       VerticalAlignment="Stretch">
-                    <ProgressBar BorderBrush="{DynamicResource Accent}"
+                    <ProgressBar AutomationProperties.Name="{Binding OptimizationProgressStep}"
+                                 BorderBrush="{DynamicResource Accent}"
                                  BorderThickness="1"
                                  FontWeight="Normal"
                                  HorizontalContentAlignment="Center"
