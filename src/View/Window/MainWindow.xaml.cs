@@ -106,6 +106,7 @@ namespace WinMemoryCleaner
                 _compactAnimationVersion++;
                 BeginAnimation(HeightProperty, null);
                 ExpandedHost.BeginAnimation(OpacityProperty, null);
+                ContentGrid.CacheMode = null;
                 ClearValue(WidthProperty);
                 ClearValue(HeightProperty);
                 SizeToContent = SizeToContent.WidthAndHeight;
@@ -139,6 +140,9 @@ namespace WinMemoryCleaner
             var targetHeight = MeasureCompactHeight(compact);
             ExpandedHost.Visibility = Visibility.Visible;
             ExpandedHost.Opacity = compact ? 1d : 0d;
+            // Cache the dense form to a bitmap while the window height is tweened;
+            // this keeps the resize animation responsive instead of re-laying out every row per frame.
+            ContentGrid.CacheMode = new BitmapCache(1d);
 
             var heightAnimation = new DoubleAnimation(startHeight, targetHeight, TimeSpan.FromMilliseconds(compact ? 210 : 260))
             {
@@ -152,6 +156,7 @@ namespace WinMemoryCleaner
 
                 BeginAnimation(HeightProperty, null);
                 ExpandedHost.BeginAnimation(OpacityProperty, null);
+                ContentGrid.CacheMode = null;
                 ExpandedHost.Opacity = 1d;
                 ExpandedHost.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
                 ClearValue(WidthProperty);

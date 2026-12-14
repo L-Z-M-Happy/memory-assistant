@@ -246,17 +246,18 @@
                                           Margin="0, 2, 0, 0">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Vertical" />
+                                        <UniformGrid Columns="2" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Name}"
-                                                  IsChecked="{Binding Value, Mode=TwoWay}"
+                                        <CheckBox IsChecked="{Binding Value, Mode=TwoWay}"
                                                   IsEnabled="{Binding IsEnabled}"
-                                                  Margin="0"
+                                                  Margin="0, 0, 4, 0"
                                                   ToolTip="{Binding Name}"
-                                                  VerticalAlignment="Center" />
+                                                  VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </CheckBox>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -309,17 +310,18 @@
                                       ItemsSource="{Binding MemoryAreaItems}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Vertical" />
+                                    <UniformGrid Columns="2" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              ToolTip="{Binding Name}"
+                                    <CheckBox ToolTip="{Binding Name}"
                                               IsChecked="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                               IsEnabled="{Binding IsEnabled}"
-                                              Margin="0"
-                                              VerticalAlignment="Center" />
+                                              Margin="0, 0, 4, 0"
+                                              VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </CheckBox>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -344,29 +346,37 @@
                     <GroupBox Header="{Binding Path=(local:Localizer.String).ProcessExclusionList}"
                               Margin="0, 3, 0, 0">
                         <StackPanel>
-                            <ComboBox DropDownOpened="OnProcessesDropDownOpened"
-                                      ItemsSource="{Binding Processes}"
-                                      MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                      Name="Processes"
-                                      ClipToBounds="True"
-                                      MaxDropDownHeight="240"
-                                      ToolTip="{Binding SelectedProcess}"
-                                      SelectedValue="{Binding SelectedProcess}"
-                                      HorizontalAlignment="Stretch"
-                                      VerticalAlignment="Center">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Content="+"
-                                    Command="{Binding AddProcessToExclusionListCommand}"
-                                    CommandParameter="{Binding ElementName=Processes, Path=Text}"
-                                    Margin="0, 2, 0, 0"
-                                    Padding="7, 1, 7, 1"
-                                    HorizontalAlignment="Stretch"
-                                    ToolTip="{Binding Path=(local:Localizer.String).Add}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          DropDownOpened="OnProcessesDropDownOpened"
+                                          ItemsSource="{Binding Processes}"
+                                          MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                          Name="Processes"
+                                          ClipToBounds="True"
+                                          MaxDropDownHeight="240"
+                                          ToolTip="{Binding SelectedProcess}"
+                                          SelectedValue="{Binding SelectedProcess}"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Center">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1"
+                                        Content="+"
+                                        Command="{Binding AddProcessToExclusionListCommand}"
+                                        CommandParameter="{Binding ElementName=Processes, Path=Text}"
+                                        Margin="4, 0, 0, 0"
+                                        Padding="9, 0, 9, 0"
+                                        HorizontalAlignment="Stretch"
+                                        ToolTip="{Binding Path=(local:Localizer.String).Add}" />
+                            </Grid>
                             <ScrollViewer x:Name="ProcessExclusionScrollViewer"
                                           Focusable="False"
                                           Margin="0, 2, 0, 0"
