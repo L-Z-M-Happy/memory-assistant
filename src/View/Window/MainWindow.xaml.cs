@@ -1,10 +1,13 @@
 using System;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace WinMemoryCleaner
 {
@@ -16,6 +19,8 @@ namespace WinMemoryCleaner
     public partial class MainWindow : View
     {
         private readonly MainViewModel _viewModel;
+        private int _compactAnimationVersion;
+        private bool? _appliedCompactMode;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="MainWindow" /> class.
@@ -33,10 +38,12 @@ namespace WinMemoryCleaner
                 if (source != null) source.AddHook(OnRestoreMessage);
             };
 
-            // Set initial focus once on load
+            // Set initial focus and the starting compact/expanded layout once on load
             Loaded += (s, e) =>
             {
                 SetFocusTo(Optimize);
+                if (_viewModel != null)
+                    ApplyCompactState(_viewModel.CompactMode, false);
             };
 
             IsVisibleChanged += OnWindowVisibleChanged;
@@ -45,6 +52,8 @@ namespace WinMemoryCleaner
 
             if (_viewModel != null)
             {
+                _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+                Closed += OnMainWindowClosed;
                 _viewModel.OnAddProcessToExclusionListCommandCompleted += OnAddProcessToExclusionListCommandCompleted;
                 _viewModel.OnLanguageChangeCompleted += Refresh;
                 _viewModel.OnNavigateUriCommandCompleted += OnNavigateUriCommandCompleted;
@@ -72,6 +81,107 @@ namespace WinMemoryCleaner
             AutoOptimizationIntervalSlider.AddHandler(PreviewMouseLeftButtonDownEvent, sliderPreviewMouseLeftButtonDownEvent, true);
             AutoOptimizationMemoryUsageSlider.AddHandler(PreviewMouseLeftButtonDownEvent, sliderPreviewMouseLeftButtonDownEvent, true);
             FontSizeSlider.AddHandler(PreviewMouseLeftButtonDownEvent, sliderPreviewMouseLeftButtonDownEvent, true);
+        }
+
+        private void OnMainWindowClosed(object sender, EventArgs e)
+        {
+            _compactAnimationVersion++;
+            if (_viewModel != null)
+                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (!IsLoaded || _viewModel == null)
+                return;
+
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == "CompactMode")
+                ApplyCompactState(_viewModel.CompactMode, true);
+        }
+
+        private void ApplyCompactState(bool compact, bool animate)
+        {
+            if (!animate)
+            {
+                _compactAnimationVersion++;
+                BeginAnimation(HeightProperty, null);
+                ExpandedHost.BeginAnimation(OpacityProperty, null);
+                ClearValue(WidthProperty);
+                ClearValue(HeightProperty);
+                SizeToContent = SizeToContent.WidthAndHeight;
+                ExpandedHost.Opacity = 1d;
+                ExpandedHost.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                _appliedCompactMode = compact;
+                return;
+            }
+
+            if (_appliedCompactMode == compact)
+                return;
+
+            _appliedCompactMode = compact;
+            AnimateCompactState(compact);
+        }
+
+        private void AnimateCompactState(bool compact)
+        {
+            var version = ++_compactAnimationVersion;
+            var startHeight = ActualHeight;
+            var startWidth = ActualWidth;
+
+            BeginAnimation(HeightProperty, null);
+            ExpandedHost.BeginAnimation(OpacityProperty, null);
+
+            // Manual sizing is only needed during the height tween; normal layout returns to SizeToContent.
+            // Switch to manual before measuring, otherwise WPF may auto-fit the window before the animation starts.
+            SizeToContent = SizeToContent.Manual;
+            Width = startWidth;
+            Height = startHeight;
+            var targetHeight = MeasureCompactHeight(compact);
+            ExpandedHost.Visibility = Visibility.Visible;
+            ExpandedHost.Opacity = compact ? 1d : 0d;
+
+            var heightAnimation = new DoubleAnimation(startHeight, targetHeight, TimeSpan.FromMilliseconds(compact ? 210 : 260))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+                FillBehavior = FillBehavior.HoldEnd
+            };
+            heightAnimation.Completed += (s, e) =>
+            {
+                if (version != _compactAnimationVersion)
+                    return;
+
+                BeginAnimation(HeightProperty, null);
+                ExpandedHost.BeginAnimation(OpacityProperty, null);
+                ExpandedHost.Opacity = 1d;
+                ExpandedHost.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                ClearValue(WidthProperty);
+                ClearValue(HeightProperty);
+                SizeToContent = SizeToContent.WidthAndHeight;
+            };
+
+            var opacityAnimation = new DoubleAnimation(compact ? 1d : 0d, compact ? 0d : 1d, TimeSpan.FromMilliseconds(compact ? 120 : 180))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.HoldEnd
+            };
+
+            BeginAnimation(HeightProperty, heightAnimation);
+            ExpandedHost.BeginAnimation(OpacityProperty, opacityAnimation);
+        }
+
+        private double MeasureCompactHeight(bool compact)
+        {
+            var previousVisibility = ExpandedHost.Visibility;
+            ExpandedHost.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            var width = _viewModel != null ? _viewModel.WindowWidth : 372d;
+            RootBorder.Measure(new Size(width, double.PositiveInfinity));
+            var target = RootBorder.DesiredSize.Height;
+            ExpandedHost.Visibility = previousVisibility;
+
+            var maximum = MaxHeight;
+            if (!double.IsNaN(maximum) && !double.IsInfinity(maximum) && target > maximum)
+                target = maximum;
+            return Math.Max(0d, target);
         }
 
         /// <summary>

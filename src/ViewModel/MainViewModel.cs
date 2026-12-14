@@ -457,11 +457,11 @@ namespace WinMemoryCleaner
 
         /// <summary>Gets the compact window width, independent of process-name length.</summary>
         public double WindowWidth
-        { get { return Math.Min(System.Windows.SystemParameters.WorkArea.Width, (CompactMode ? 372 : 460) * Math.Max(1, FontSize / 14)); } }
+        { get { return Math.Min(System.Windows.SystemParameters.WorkArea.Width, 372 * Math.Max(1, FontSize / 14)); } }
 
         /// <summary>Gets the bounded viewport while preserving readable custom fonts.</summary>
         public double WindowMaximumHeight
-        { get { return Math.Min(System.Windows.SystemParameters.WorkArea.Height, 600 * Math.Max(1, FontSize / 14)); } }
+        { get { return Math.Min(System.Windows.SystemParameters.WorkArea.Height, 960 * Math.Max(1, FontSize / 14)); } }
 
         private void RefreshFontSize()
         {
