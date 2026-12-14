@@ -1,0 +1,172 @@
+﻿using Microsoft.Win32;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Security.Principal;
+using System.Xml;
+using System.Threading;
+
+namespace WinMemoryCleaner
+{
+    internal interface IDesktopIntegration
+    {
+        bool SetStartup(bool enabled);
+        void SetShortcut(bool enabled);
+    }
+
+    internal static class DesktopIntegration
+    {
+        internal static IDesktopIntegration Current = new WindowsDesktopIntegration();
+    }
+
+    internal sealed class WindowsDesktopIntegration : IDesktopIntegration
+    {
+        internal Exception LastStartupError { get; private set; }
+
+        internal static string BuildTaskXml(string path, string sid, string author)
+        {
+            var document = new XmlDocument();
+            document.LoadXml("<?xml version=\"1.0\" encoding=\"UTF-16\"?><Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\"><RegistrationInfo><Author/></RegistrationInfo><Triggers><LogonTrigger><Enabled>true</Enabled><UserId/></LogonTrigger></Triggers><Principals><Principal id=\"Author\"><UserId/><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings><Actions Context=\"Author\"><Exec><Command/></Exec></Actions></Task>");
+            var namespaces = new XmlNamespaceManager(document.NameTable);
+            namespaces.AddNamespace("t", document.DocumentElement.NamespaceURI);
+            document.SelectSingleNode("//t:Author", namespaces).InnerText = author;
+            document.SelectSingleNode("//t:Command", namespaces).InnerText = Path.GetFullPath(path);
+            foreach (XmlNode node in document.SelectNodes("//t:UserId", namespaces)) node.InnerText = sid;
+            return document.OuterXml;
+        }
+
+        private static object Invoke(object target, string method, params object[] args)
+        {
+            return target.GetType().InvokeMember(method, BindingFlags.InvokeMethod, null, target, args, CultureInfo.InvariantCulture);
+        }
+
+        internal static bool MissingTask(Exception error)
+        {
+            while (error is TargetInvocationException && error.InnerException != null) error = error.InnerException;
+            var native = error as COMException;
+            return native != null && native.ErrorCode == unchecked((int)0x80070002);
+        }
+
+        private static object GetTask(object folder, string name)
+        {
+            try { return Invoke(folder, "GetTask", name); }
+            catch (Exception error) { if (MissingTask(error)) return null; throw; }
+        }
+
+        private sealed class TaskStore : IStartupTaskStore, IDisposable
+        {
+            private object _scheduler, _folder;
+            internal TaskStore()
+            {
+                try
+                {
+                    _scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true));
+                    Invoke(_scheduler, "Connect", Type.Missing, Type.Missing, Type.Missing, Type.Missing);
+                    _folder = Invoke(_scheduler, "GetFolder", @"\");
+                }
+                catch (Exception error)
+                {
+                    Dispose();
+                    throw new InvalidOperationException("Startup task operation failed: connecting to Task Scheduler.", error);
+                }
+            }
+            private static object Property(object task, string name)
+            { return task.GetType().InvokeMember(name, BindingFlags.GetProperty, null, task, null); }
+            public StartupTask Read(string name)
+            {
+                var task = GetTask(_folder, name);
+                if (task == null) return null;
+                try
+                {
+                    return new StartupTask(name, (string)Property(task, "Xml"), (bool)Property(task, "Enabled"),
+                        (string)Invoke(task, "GetSecurityDescriptor", 7));
+                }
+                finally { Marshal.FinalReleaseComObject(task); }
+            }
+            public void Register(StartupTask snapshot)
+            {
+                var doc = new XmlDocument { XmlResolver = null }; doc.LoadXml(snapshot.Xml);
+                var ns = new XmlNamespaceManager(doc.NameTable); ns.AddNamespace("t", doc.DocumentElement.NamespaceURI);
+                var user = doc.SelectSingleNode("/t:Task/t:Principals/t:Principal/t:UserId", ns).InnerText;
+                // Preserve captured ACLs and never fire registration triggers during compensation.
+                var flags = 6 | 0x20 | (snapshot.SecurityDescriptor == null ? 0 : 0x10);
+                var task = Invoke(_folder, "RegisterTask", snapshot.Name, snapshot.Xml, flags, user, null, 3,
+                    (object)snapshot.SecurityDescriptor ?? Type.Missing);
+                if (task == null) throw new InvalidOperationException("Task Scheduler did not return the registered task.");
+                try { task.GetType().InvokeMember("Enabled", BindingFlags.SetProperty, null, task, new object[] { snapshot.Enabled }); }
+                finally { Marshal.FinalReleaseComObject(task); }
+            }
+            public void Delete(string name)
+            {
+                try { Invoke(_folder, "DeleteTask", name, 0); }
+                catch (Exception error) { if (!MissingTask(error)) throw; }
+            }
+            public void Dispose()
+            {
+                if (_folder != null) { Marshal.FinalReleaseComObject(_folder); _folder = null; }
+                if (_scheduler != null) { Marshal.FinalReleaseComObject(_scheduler); _scheduler = null; }
+            }
+        }
+
+        public bool SetStartup(bool enabled)
+        {
+            LastStartupError = null;
+            try
+            {
+                // Task Scheduler 1.0 has no run-level model. XP has no UAC; use its user Run key.
+                if (Environment.OSVersion.Version.Major < 6)
+                {
+                    using (var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+                    {
+                        if (run == null) throw new InvalidOperationException("Cannot open the startup registry key.");
+                        if (enabled) run.SetValue(Constants.App.Title, CommandLine.Quote(App.Path));
+                        else run.DeleteValue(Constants.App.Title, false);
+                        return true;
+                    }
+                }
+                using (var identity = WindowsIdentity.GetCurrent())
+                using (var mutex = new Mutex(false, @"Global\WinMemoryCleaner.Startup." + identity.User.Value))
+                {
+                    var acquired = false;
+                    try
+                    {
+                        try { acquired = mutex.WaitOne(10000); }
+                        catch (AbandonedMutexException) { acquired = true; }
+                        if (!acquired) throw new TimeoutException("Timed out waiting for startup task coordination.");
+                        using (var store = new TaskStore()) StartupTasks.Apply(store, enabled, App.Path, identity.User.Value, identity.Name);
+                        return true;
+                    }
+                    finally { if (acquired) mutex.ReleaseMutex(); }
+                }
+            }
+            catch (Exception error) { LastStartupError = error; Logger.Error(error); return false; }
+        }
+
+        public void SetShortcut(bool enabled)
+        {
+            var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+            var path = Path.Combine(programs, Constants.App.Shortcut);
+            var legacyPath = Path.Combine(programs, Constants.App.LegacyShortcut);
+            if (!enabled) { DeleteShortcut(path); DeleteShortcut(legacyPath); return; }
+            var link = (ShellInterop.IShellLink)new ShellInterop.ShellLink();
+            try
+            {
+                link.SetDescription(Constants.App.DisplayName);
+                link.SetPath(App.Path);
+                link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
+                ((IPersistFile)link).Save(path, false);
+                DeleteShortcut(legacyPath);
+            }
+            finally { Marshal.FinalReleaseComObject(link); }
+        }
+
+        internal static void DeleteShortcut(string path)
+        {
+            // File.Delete already succeeds when absent, but preserves access/sharing failures.
+            File.Delete(path);
+        }
+    }
+}

@@ -1,0 +1,12 @@
+﻿{
+  "Accent": "#0078D4",
+  "AccentForeground": "#FFFFFF",
+  "MemoryBarIndicatorBackground": "#0A83D8",
+  "MemoryBarTrackBackground": "#B9D4E9",
+  "PrimaryBackground": "#FFFFFF",
+  "PrimaryBorder": "#CCCCCC",
+  "SecondaryBackground": "#F5F5F5",
+  "SecondaryBorder": "#E0E0E0",
+  "SecondaryDisabled": "#666666",
+  "SecondaryForeground": "#000000"
+}
