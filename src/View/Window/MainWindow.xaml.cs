@@ -87,6 +87,7 @@ namespace WinMemoryCleaner
         {
             _compactAnimationVersion++;
             BeginAnimation(HeightProperty, null);
+            ExpandedScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             ContentGrid.CacheMode = null;
             if (_viewModel == null)
                 return;
@@ -152,6 +153,7 @@ namespace WinMemoryCleaner
                 ClearValue(WidthProperty);
                 ClearValue(HeightProperty);
                 SizeToContent = SizeToContent.WidthAndHeight;
+                ExpandedScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
                 ExpandedHost.Opacity = 1d;
                 ExpandedHost.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
                 _appliedCompactMode = compact;
@@ -173,6 +175,9 @@ namespace WinMemoryCleaner
 
             BeginAnimation(HeightProperty, null);
             ExpandedHost.BeginAnimation(OpacityProperty, null);
+            // The height tween temporarily makes the viewport shorter than the content;
+            // suppress the Auto scrollbar while animating so it does not flash on the right edge.
+            ExpandedScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
 
             // Manual sizing is only needed during the height tween; normal layout returns to SizeToContent.
             // Switch to manual before measuring, otherwise WPF may auto-fit the window before the animation starts.
@@ -204,6 +209,7 @@ namespace WinMemoryCleaner
                 ClearValue(WidthProperty);
                 ClearValue(HeightProperty);
                 SizeToContent = SizeToContent.WidthAndHeight;
+                ExpandedScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             };
 
             var opacityAnimation = new DoubleAnimation(compact ? 1d : 0d, compact ? 0d : 1d, TimeSpan.FromMilliseconds(compact ? 120 : 180))

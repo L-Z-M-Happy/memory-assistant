@@ -170,3 +170,10 @@
 - 验证：Release 构建 0 错误（保留 2 条规则集缺失警告）；NUnit 回归集 **546 项全部通过**（新增 7 项：托盘图标生命周期、优化锁回收、受保护路径、空 DACL、语言键完整性、圆弧边界像素、滑块防抖刷新）。真实 WPF 探针：暗色/浅色 372×678 DIP，显示虚拟内存 372×728 DIP，紧凑 372×201 DIP，字号 18 为 478×857 DIP；最大高度 500 时 372×500、extent 527/viewport 299、滚动条可见；字号 18 且最大高度 600 时 478×600、extent 624/viewport 367、滚动条可见；英语/德语/俄语界面为 372×728/678/678 DIP 且无标签越界或开关重叠。逐帧采样收起 `728→720→696→622→538→396→294→236→212→203→201`，展开 `201→207→226→254→297→359→419→514→591→647→685→709→721→727→728`。
 - 最终 Release EXE 为 735,232 字节，交付 ZIP 为 275,641 字节；包内 EXE 与 Release 输出的 SHA-256 均为 `33103D83F5C2E6C9D41178F492D8CA47356050F8581FAA783F127FFAB1D14C00`，ZIP SHA-256 为 `C87947B4BF0DB00E6D0B705EAD7ADEF53BE61863AC9F7264C22DC03A55357082`，产品版本 3.0.8.0。
 - 本次仍未执行真实全局内存清理、服务安装/卸载或计划任务写入；严格静态分析仍受本机缺失规则集限制，多显示器混合 DPI 下的窗口位置约束未在真实硬件上验证。
+
+### 2026-12-15 修复收起动画右侧滚动条闪现
+
+- 原因：动画期间内容区仍处于可见状态而窗口高度逐帧缩小，`ExpandedScrollViewer` 的 `VerticalScrollBarVisibility="Auto"` 判定内容高于视口，临时显示右侧滚动条；动画完成后 `ExpandedHost` 折叠，滚动条随之消失。
+- 修复：`AnimateCompactState` 在高度缓动开始时将 `ExpandedScrollViewer.VerticalScrollBarVisibility` 设为 `Disabled`，动画完成、静态应用状态与关闭窗口时恢复 `Auto`；正常尺寸与低高度静态场景仍按需滚动。
+- 验证：Release 构建 0 错误；NUnit 546 项全部通过；WPF 探针逐帧确认收起/展开动画期间滚动条均未出现（`collapseScrollbarDuringAnimation=False, expandScrollbarDuringAnimation=False`），低高度 500/600 DIP 的静态场景滚动条保持可见。
+- 更新后的 Release EXE 为 735,232 字节，SHA-256 `8543DACAF3E42510F24D6FEEF1C6980FD5E19B304C9979A403D0C6C90E444520`；交付 ZIP 为 275,684 字节，SHA-256 `F9B19839383D2C7E9F7BFBF9C49D0F4EF11EF48499C386E8EA18D34E039BE78D`，产品版本 3.0.8.0。
