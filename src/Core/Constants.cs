@@ -27,7 +27,7 @@ namespace WinMemoryCleaner
             public const string LegacyShortcut = "Windows Memory Cleaner.lnk";
             // Stable OS integration identity: changing it would orphan existing startup tasks, Run values, and logs.
             public const string Title = "Windows Memory Cleaner";
-            public const string VersionFormat = "{0}.{1}.{2}";
+            public const string VersionFormat = "{0}.{1}";
 
             public static class Author
             {
@@ -66,10 +66,10 @@ namespace WinMemoryCleaner
 
             public static class Repository
             {
-                private const string GitHub = "https://github.com/IgorMundstein/WinMemoryCleaner";
+                private const string GitHub = "https://github.com/L-Z-M-Happy/memory-assistant";
 
-                public static readonly Uri AboutUri = new Uri(GitHub + "?tab=readme-ov-file#windows-memory-cleaner");
-                public static readonly Uri DownloadUri = new Uri(GitHub + "?tab=readme-ov-file#-download");
+                public static readonly Uri AboutUri = new Uri(GitHub);
+                public static readonly Uri DownloadUri = new Uri(GitHub + "/releases/latest");
                 public static readonly Uri Uri = new Uri(GitHub);
             }
         }

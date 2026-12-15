@@ -143,7 +143,13 @@ namespace WinMemoryCleaner.Test
             [Test]
             public void App_VersionFormat_IsValid()
             {
-                Assert.AreEqual("{0}.{1}.{2}", Constants.App.VersionFormat);
+                Assert.AreEqual("{0}.{1}", Constants.App.VersionFormat);
+            }
+
+            [Test]
+            public void App_AssemblyVersion_IsOnePointZero()
+            {
+                Assert.AreEqual(new Version(1, 0, 0, 0), typeof(Constants).Assembly.GetName().Version);
             }
 
             [Test]
