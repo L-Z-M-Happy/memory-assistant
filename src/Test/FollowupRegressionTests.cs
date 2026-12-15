@@ -240,6 +240,13 @@ namespace WinMemoryCleaner.Test
             Assert.AreEqual(missing, WindowsDesktopIntegration.MissingTask(new TargetInvocationException(new TargetInvocationException(error))));
         }
 
+        [Test]
+        public void TaskStoreFileNotFoundIsClassifiedAsAMissingTask()
+        {
+            Assert.IsTrue(WindowsDesktopIntegration.MissingTask(new FileNotFoundException("injected")));
+            Assert.IsTrue(WindowsDesktopIntegration.MissingTask(new TargetInvocationException(new FileNotFoundException("injected"))));
+        }
+
         [TestCase(10.0)]
         [TestCase(14.0)]
         [TestCase(24.0)]

@@ -45,9 +45,16 @@ namespace WinMemoryCleaner
 
         internal static bool MissingTask(Exception error)
         {
-            while (error is TargetInvocationException && error.InnerException != null) error = error.InnerException;
-            var native = error as COMException;
-            return native != null && native.ErrorCode == unchecked((int)0x80070002);
+            while (error != null)
+            {
+                if (error is FileNotFoundException || error is DirectoryNotFoundException)
+                    return true;
+                var native = error as COMException;
+                if (native != null && native.ErrorCode == unchecked((int)0x80070002))
+                    return true;
+                error = error.InnerException;
+            }
+            return false;
         }
 
         private static object GetTask(object folder, string name)
@@ -116,36 +123,62 @@ namespace WinMemoryCleaner
             LastStartupError = null;
             try
             {
+                var taskSupported = Environment.OSVersion.Version.Major >= 6;
+
+                // Portable copies may start from the user's Run key (with the normal UAC prompt
+                // from the application manifest), but must never be the target of an elevated task.
+                if (enabled && (!taskSupported || !ProtectedExecutable.IsTrusted(App.Path)))
+                {
+                    SetUserRunValue(true);
+                    if (taskSupported)
+                    {
+                        try { ApplyScheduledTask(false); }
+                        catch (Exception error) { Logger.Warning("Could not remove stale startup task: " + error.GetMessage()); }
+                    }
+                    return true;
+                }
+
                 // A HighestAvailable task must never point at a user-writable executable.
                 if (enabled) ProtectedExecutable.Verify(App.Path);
 
-                // Task Scheduler 1.0 has no run-level model. XP has no UAC; use its user Run key.
-                if (Environment.OSVersion.Version.Major < 6)
-                {
-                    using (var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
-                    {
-                        if (run == null) throw new InvalidOperationException("Cannot open the startup registry key.");
-                        if (enabled) run.SetValue(Constants.App.Title, CommandLine.Quote(App.Path));
-                        else run.DeleteValue(Constants.App.Title, false);
-                        return true;
-                    }
-                }
-                using (var identity = WindowsIdentity.GetCurrent())
-                using (var mutex = new Mutex(false, @"Global\WinMemoryCleaner.Startup." + identity.User.Value))
-                {
-                    var acquired = false;
-                    try
-                    {
-                        try { acquired = mutex.WaitOne(10000); }
-                        catch (AbandonedMutexException) { acquired = true; }
-                        if (!acquired) throw new TimeoutException("Timed out waiting for startup task coordination.");
-                        using (var store = new TaskStore()) StartupTasks.Apply(store, enabled, App.Path, identity.User.Value, identity.Name);
-                        return true;
-                    }
-                    finally { if (acquired) mutex.ReleaseMutex(); }
-                }
+                if (taskSupported)
+                    ApplyScheduledTask(enabled);
+
+                // Keep only one mechanism: clear any portable/legacy Run entry on the protected path.
+                SetUserRunValue(false);
+                return true;
             }
             catch (Exception error) { LastStartupError = error; Logger.Error(error); return false; }
+        }
+
+        private static void SetUserRunValue(bool enabled)
+        {
+            using (var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+            {
+                if (run == null) throw new InvalidOperationException("Cannot open the startup registry key.");
+                run.DeleteValue(Constants.App.Title, false);
+                if (enabled)
+                    run.SetValue(Constants.App.DisplayName, CommandLine.Quote(App.Path));
+                else
+                    run.DeleteValue(Constants.App.DisplayName, false);
+            }
+        }
+
+        private static void ApplyScheduledTask(bool enabled)
+        {
+            using (var identity = WindowsIdentity.GetCurrent())
+            using (var mutex = new Mutex(false, @"Global\WinMemoryCleaner.Startup." + identity.User.Value))
+            {
+                var acquired = false;
+                try
+                {
+                    try { acquired = mutex.WaitOne(10000); }
+                    catch (AbandonedMutexException) { acquired = true; }
+                    if (!acquired) throw new TimeoutException("Timed out waiting for startup task coordination.");
+                    using (var store = new TaskStore()) StartupTasks.Apply(store, enabled, App.Path, identity.User.Value, identity.Name);
+                }
+                finally { if (acquired) mutex.ReleaseMutex(); }
+            }
         }
 
         public void SetShortcut(bool enabled)
