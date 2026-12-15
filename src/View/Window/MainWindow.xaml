@@ -269,13 +269,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <StackPanel Margin="0, 3, 0, 0"
-                                        Visibility="{Binding Computer.OperatingSystem.HasHotkeyManager, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
-                                <CheckBox Content="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                                          IsChecked="{Binding UseHotkey}"
-                                          Margin="0"
-                                          ToolTip="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                                          HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <StackPanel Visibility="{Binding Computer.OperatingSystem.HasHotkeyManager, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
                                 <StackPanel Margin="0, 3, 0, 0"
                                             Visibility="{Binding UseHotkey, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
                                     <ComboBox DisplayMemberPath="Value"

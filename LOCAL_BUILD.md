@@ -177,3 +177,10 @@
 - 修复：`AnimateCompactState` 在高度缓动开始时将 `ExpandedScrollViewer.VerticalScrollBarVisibility` 设为 `Disabled`，动画完成、静态应用状态与关闭窗口时恢复 `Auto`；正常尺寸与低高度静态场景仍按需滚动。
 - 验证：Release 构建 0 错误；NUnit 546 项全部通过；WPF 探针逐帧确认收起/展开动画期间滚动条均未出现（`collapseScrollbarDuringAnimation=False, expandScrollbarDuringAnimation=False`），低高度 500/600 DIP 的静态场景滚动条保持可见。
 - 更新后的 Release EXE 为 735,232 字节，SHA-256 `8543DACAF3E42510F24D6FEEF1C6980FD5E19B304C9979A403D0C6C90E444520`；交付 ZIP 为 275,684 字节，SHA-256 `F9B19839383D2C7E9F7BFBF9C49D0F4EF11EF48499C386E8EA18D34E039BE78D`，产品版本 3.0.8.0。
+
+### 2026-12-15 优化热键选项对齐设置右列
+
+- 将“优化热键”从设置网格下方的独立左对齐行移入 `SettingItems`，追加到已排序的 9 个设置项之后，在支持热键管理器的系统上作为第 10 项填入两列 `UniformGrid` 的右下角空位，与左列最后一项对齐；热键组合编辑区仍在勾选后显示于设置网格下方。没有热键管理器的系统保持 9 项、不显示该选项。
+- 探针结果：暗色/浅色主界面 372×657 DIP，显示虚拟内存 372×707 DIP，紧凑模式 372×201 DIP，字号 18 为 478×831 DIP；500/600 DIP 高度限制下滚动条仍按需显示；收起/展开动画期间滚动条均不出现；各语言下无标签越界或开关重叠。
+- NUnit 回归集增至 548 项全部通过（新增设置项末尾为优化热键并注册/取消热键、无热键管理器系统省略该项 2 项回归）；Release 构建 0 错误。README 截图、组合展示图与测试徽章已同步更新。
+- 更新后的 Release EXE 为 735,232 字节，SHA-256 `59B16178670759EA8CDCB556F0D3897C76C859FDEA8CBB8A804C6688D033FDE4`；交付 ZIP 为 275,697 字节，SHA-256 `065222B0E1DC558F31D79B174D415855A4599A4B3CA51760E90A4B95790ECA88`，产品版本 3.0.8.0。

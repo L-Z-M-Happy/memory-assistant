@@ -269,6 +269,37 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void OptimizationHotkeyIsTheLastSettingsGridItemAndTogglesTheHotkey()
+        {
+            var hotkeys = new TestHotkeyService();
+            using (var vm = new MainViewModel(new TestComputerService(), hotkeys, new TestNotificationService(), false))
+            {
+                var items = vm.SettingItems;
+                Assert.AreEqual(10, items.Count);
+                Assert.AreEqual(Localizer.String.OptimizationHotkey, items.Last().Name);
+                Assert.IsFalse(items.Last().Value);
+
+                items.Last().Value = true;
+
+                Assert.IsTrue(vm.UseHotkey);
+                Assert.AreEqual(1, hotkeys.Registrations);
+                Assert.IsTrue(vm.SettingItems.Last().Value);
+            }
+        }
+
+        [Test]
+        public void OperatingSystemsWithoutHotkeyManagerOmitTheHotkeySetting()
+        {
+            var computer = new TestComputerService { SystemInfo = new OperatingSystem { IsWindowsXpOrGreater = true } };
+            using (var vm = new MainViewModel(computer, new TestHotkeyService(), new TestNotificationService(), false))
+            {
+                var items = vm.SettingItems;
+                Assert.AreEqual(9, items.Count);
+                Assert.IsFalse(items.Any(item => item.Name == Localizer.String.OptimizationHotkey));
+            }
+        }
+
+        [Test]
         public void SliderSizedSettingsCoalesceWritesAndFlushOnceOnDispose()
         {
             _store.WriteCount = 0;
