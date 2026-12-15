@@ -47,6 +47,11 @@ namespace WinMemoryCleaner
             };
 
             IsVisibleChanged += OnWindowVisibleChanged;
+            StateChanged += (sender, args) =>
+            {
+                if (_viewModel != null)
+                    _viewModel.SetWindowVisible(IsVisible && WindowState != WindowState.Minimized);
+            };
 
             _viewModel = DataContext as MainViewModel;
 
@@ -370,6 +375,7 @@ namespace WinMemoryCleaner
             SetFocusTo(Optimize);
 
             WindowState = WindowState.Minimized;
+            Dispatcher.BeginInvoke(new Action(App.ReleaseMemory), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void OnTitleBarMouseDown(object sender, MouseButtonEventArgs e)
@@ -448,6 +454,9 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="DependencyPropertyChangedEventArgs"/> instance containing the event data.</param>
         private void OnWindowVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            if (_viewModel != null)
+                _viewModel.SetWindowVisible(IsVisible);
+
             foreach (var window in OwnedWindows.Cast<View>().Where(window => window != null && !window.IsDialog))
             {
                 if (window.IsLoaded)

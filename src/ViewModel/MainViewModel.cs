@@ -55,6 +55,9 @@ namespace WinMemoryCleaner
         private int _settingsSavePending;
         private Enums.Priority? _appliedRunOnPriority;
         private bool _windowBoundsSubscribed;
+        private int _windowVisible;
+        private const int VisibleMemoryPollMilliseconds = 5000;
+        private const int HiddenMemoryPollMilliseconds = 15000;
         private ObservableCollection<ObservableItem<bool>> _trayIconItems;
         private ObservableCollection<SolidColorBrush> _brushes;
         private ObservableCollection<ObservableItem<bool>> _memoryAreaItems;
@@ -1736,6 +1739,29 @@ namespace WinMemoryCleaner
             catch (Exception error) { Logger.Error(error); }
         }
 
+        internal void SetWindowVisible(bool visible)
+        {
+            var value = visible ? 1 : 0;
+            var previous = Interlocked.Exchange(ref _windowVisible, value);
+            if (!visible || previous == value || _disposed != 0)
+                return;
+
+            // Refresh immediately when restoring from the notification area instead of waiting for the next poll.
+            try
+            {
+                Memory sample;
+                if (!_computerService.TryGetMemory(out sample))
+                    return;
+
+                Computer.Memory = sample;
+                RaisePropertyChanged(() => Computer);
+                RaisePropertyChanged(() => PhysicalMemoryHeader);
+                RaisePropertyChanged(() => VirtualMemoryHeader);
+                NotificationService.Update(sample, IsOptimizationRunning);
+            }
+            catch (Exception error) { Logger.Error(error); }
+        }
+
         private void MonitorComputer()
         {
             do
@@ -1747,15 +1773,18 @@ namespace WinMemoryCleaner
                         Memory sample;
                         if (!_computerService.TryGetMemory(out sample)) continue;
                         Computer.Memory = sample;
-                        RaisePropertyChanged(() => Computer);
-                        RaisePropertyChanged(() => PhysicalMemoryHeader);
-                        RaisePropertyChanged(() => VirtualMemoryHeader);
-                        NotificationService.Update(Computer.Memory, IsOptimizationRunning);
+                        if (_windowVisible != 0)
+                        {
+                            RaisePropertyChanged(() => Computer);
+                            RaisePropertyChanged(() => PhysicalMemoryHeader);
+                            RaisePropertyChanged(() => VirtualMemoryHeader);
+                        }
+                        NotificationService.Update(sample, IsOptimizationRunning);
                     }
                 }
                 catch (Exception error) { Logger.Error(error); }
             }
-            while (!_monitorToken.WaitHandle.WaitOne(5000));
+            while (!_monitorToken.WaitHandle.WaitOne(_windowVisible != 0 ? VisibleMemoryPollMilliseconds : HiddenMemoryPollMilliseconds));
         }
 
         /// <summary>

@@ -24,6 +24,7 @@ namespace WinMemoryCleaner
         private Icon _currentIcon;
         private volatile bool _disposed;
         private int _disposePosted;
+        private string _lastText;
         private readonly Icon _imageIcon;
         private Icon _memoryIcon;
         private int _memoryIconPercentage = -1;
@@ -643,23 +644,31 @@ namespace WinMemoryCleaner
 
                 try
                 {
-                    _notifyIcon.Text = GetText(memory, isOptimizing);
+                    var text = GetText(memory, isOptimizing);
+                    if (!string.Equals(_lastText, text, StringComparison.Ordinal))
+                    {
+                        _notifyIcon.Text = text;
+                        _lastText = text;
+                    }
 
                     var newIcon = GetIcon(memory, isOptimizing);
-                    var oldIcon = _currentIcon;
-
-                    _notifyIcon.Icon = newIcon;
-                    _currentIcon = newIcon;
-
-                    if (oldIcon != null && oldIcon != _imageIcon && oldIcon != _memoryIcon && oldIcon != newIcon && !IsCachedRotationIcon(oldIcon))
+                    if (!ReferenceEquals(_currentIcon, newIcon))
                     {
-                        try
+                        var oldIcon = _currentIcon;
+
+                        _notifyIcon.Icon = newIcon;
+                        _currentIcon = newIcon;
+
+                        if (oldIcon != null && oldIcon != _imageIcon && oldIcon != _memoryIcon && oldIcon != newIcon && !IsCachedRotationIcon(oldIcon))
                         {
-                            oldIcon.Dispose();
-                        }
-                        catch
-                        {
-                            // ignored
+                            try
+                            {
+                                oldIcon.Dispose();
+                            }
+                            catch
+                            {
+                                // ignored
+                            }
                         }
                     }
                 }
