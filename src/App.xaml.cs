@@ -120,7 +120,15 @@ namespace WinMemoryCleaner
             {
                 if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
                 if (_viewModels != null) _viewModels.Dispose();
-                if (_restoreRegistration != null) _restoreRegistration.Unregister(null);
+                if (_restoreRegistration != null)
+                {
+                    // Wait briefly for an in-flight callback before closing the handle it uses.
+                    using (var unregistered = new ManualResetEvent(false))
+                    {
+                        _restoreRegistration.Unregister(unregistered);
+                        unregistered.WaitOne(1000);
+                    }
+                }
                 if (_restoreEvent != null) _restoreEvent.Dispose();
                 ThemeManager.Cleanup();
                 Logger.Dispose();
@@ -408,7 +416,7 @@ namespace WinMemoryCleaner
                                 {
                                     int appId;
 
-                                    if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) == Constants.Windows.SystemErrorCode.ErrorSuccess)
+                                    if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) != Constants.Windows.SystemErrorCode.ErrorSuccess)
                                         NativeMethods.AllowSetForegroundWindow(appId);
 
                                     NativeMethods.PostMessage(appHandle, RestoreWindowMessage, IntPtr.Zero, IntPtr.Zero);
@@ -473,12 +481,17 @@ namespace WinMemoryCleaner
                             // Portable copies are not a safe target for an elevated logon task.
                             if (startupRequested && !ProtectedExecutable.IsTrusted(App.Path))
                             {
-                                try { RunOnStartup(false); }
+                                var removed = false;
+                                try { removed = RunOnStartup(false); }
                                 catch (Exception error) { Logger.Error(error); }
 
-                                Settings.RunOnStartup = false;
-                                try { Settings.Save(); }
-                                catch (Exception error) { Logger.Error(error); }
+                                // Keep the flag if the unsafe task could not be removed, so the next launch retries.
+                                if (removed)
+                                {
+                                    Settings.RunOnStartup = false;
+                                    try { Settings.Save(); }
+                                    catch (Exception error) { Logger.Error(error); }
+                                }
                             }
                         }
                         ReleaseMemory();

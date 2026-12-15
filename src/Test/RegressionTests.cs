@@ -383,6 +383,20 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void DisposingTheTrayServiceReleasesItsContextMenu()
+        {
+            using (var icon = new System.Windows.Forms.NotifyIcon())
+            using (var notification = new NotificationService(icon))
+            {
+                notification.Initialize();
+                var menu = icon.ContextMenuStrip;
+                Assert.IsNotNull(menu);
+                notification.Dispose();
+                Assert.IsTrue(menu.IsDisposed);
+            }
+        }
+
+        [Test]
         public void ReinitializingTheTrayDisposesItsOldMenu()
         {
             using (var icon = new System.Windows.Forms.NotifyIcon())

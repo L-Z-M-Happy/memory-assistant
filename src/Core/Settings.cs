@@ -159,6 +159,11 @@ namespace WinMemoryCleaner
 
         private static void ApplyData(SettingsData data)
         {
+            var previousBackground = TrayIconBackgroundColor;
+            var previousDanger = TrayIconDangerColor;
+            var previousOptimizing = TrayIconOptimizingColor;
+            var previousText = TrayIconTextColor;
+            var previousWarning = TrayIconWarningColor;
             Defaults();
             AlwaysOnTop = Read(data, "AlwaysOnTop", AlwaysOnTop);
             AutoOptimizationInterval = Read(data, "AutoOptimizationInterval", AutoOptimizationInterval);
@@ -179,15 +184,15 @@ namespace WinMemoryCleaner
             ShowOptimizationNotifications = Read(data, "ShowOptimizationNotifications", ShowOptimizationNotifications);
             ShowVirtualMemory = Read(data, "ShowVirtualMemory", ShowVirtualMemory);
             StartMinimized = Read(data, "StartMinimized", StartMinimized);
-            TrayIconBackgroundColor = Read(data, "TrayIconBackgroundColor", Hex(TrayIconBackgroundColor)).ToBrush(TrayIconBackgroundColor);
-            TrayIconDangerColor = Read(data, "TrayIconDangerColor", Hex(TrayIconDangerColor)).ToBrush(TrayIconDangerColor);
+            TrayIconBackgroundColor = ReadBrush(data, "TrayIconBackgroundColor", previousBackground);
+            TrayIconDangerColor = ReadBrush(data, "TrayIconDangerColor", previousDanger);
             TrayIconDangerLevel = Read(data, "TrayIconDangerLevel", TrayIconDangerLevel);
             TrayIconOptimizeOnMiddleMouseClick = Read(data, "TrayIconOptimizeOnMiddleMouseClick", TrayIconOptimizeOnMiddleMouseClick);
-            TrayIconOptimizingColor = Read(data, "TrayIconOptimizingColor", Hex(TrayIconOptimizingColor)).ToBrush(TrayIconOptimizingColor);
+            TrayIconOptimizingColor = ReadBrush(data, "TrayIconOptimizingColor", previousOptimizing);
             TrayIconShowMemoryUsage = Read(data, "TrayIconShowMemoryUsage", TrayIconShowMemoryUsage);
-            TrayIconTextColor = Read(data, "TrayIconTextColor", Hex(TrayIconTextColor)).ToBrush(TrayIconTextColor);
+            TrayIconTextColor = ReadBrush(data, "TrayIconTextColor", previousText);
             TrayIconUseTransparentBackground = Read(data, "TrayIconUseTransparentBackground", TrayIconUseTransparentBackground);
-            TrayIconWarningColor = Read(data, "TrayIconWarningColor", Hex(TrayIconWarningColor)).ToBrush(TrayIconWarningColor);
+            TrayIconWarningColor = ReadBrush(data, "TrayIconWarningColor", previousWarning);
             TrayIconWarningLevel = Read(data, "TrayIconWarningLevel", TrayIconWarningLevel);
             UseHotkey = Read(data, "UseHotkey", UseHotkey);
             ProcessExclusionList.UnionWith(data.Exclusions.Select(NormalizeProcessName).Where(name => !string.IsNullOrWhiteSpace(name)));
@@ -232,6 +237,16 @@ namespace WinMemoryCleaner
         {
             var solid = brush as SolidBrush;
             return "#" + (solid == null ? Color.White : solid.Color).ToArgb().ToString("X8", CultureInfo.InvariantCulture);
+        }
+
+        private static Brush ReadBrush(SettingsData data, string name, Brush previous)
+        {
+            var previousHex = Hex(previous);
+            var value = Read(data, name, previousHex);
+            if (string.Equals(value, previousHex, StringComparison.OrdinalIgnoreCase) && previous != null)
+                return previous;
+
+            return value.ToBrush(previous);
         }
 
         private static Dictionary<string, object> Capture()
@@ -317,6 +332,9 @@ namespace WinMemoryCleaner
                 if (_loading) return true;
                 try
                 {
+                    if (_baseline == null)
+                        throw new InvalidOperationException("Settings were not loaded; refusing to overwrite the stored configuration.");
+
                     Validate();
                     var current = Capture();
                     var changes = current.Where(pair => _baseline == null || !_baseline.ContainsKey(pair.Key) || !Equals(_baseline[pair.Key], pair.Value))

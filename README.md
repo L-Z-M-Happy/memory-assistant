@@ -6,7 +6,7 @@
   <img src="assets/badges/windows.png" height="28" alt="Windows 10 / 11">
   <img src="assets/badges/dotnet.png" height="28" alt=".NET Framework 4.5+">
   <img src="assets/badges/languages.png" height="28" alt="30 languages">
-  <img src="assets/badges/tests.png" height="28" alt="548 tests passed">
+  <img src="assets/badges/tests.png" height="28" alt="555 tests passed">
   <img src="assets/badges/license.png" height="28" alt="GPL-3.0">
 </div>
 
@@ -52,7 +52,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>🛡 安全与可靠</h3>
-      <p>启动任务与服务安装仅允许在受保护的 Program Files 路径运行，并校验所有者、写入 ACL 与重解析点。设置防抖保存，548 项回归测试覆盖关键路径。</p>
+      <p>启动任务与服务安装仅允许在受保护的 Program Files 路径运行，并校验所有者、写入 ACL 与重解析点。设置防抖保存，555 项回归测试覆盖关键路径。</p>
     </td>
   </tr>
 </table>
@@ -64,7 +64,7 @@
 <table>
   <tr>
     <td width="38%" valign="top">
-      <img src="assets/showcase-compact.png" alt="紧凑模式：372 × 201 DIP" width="100%">
+      <img src="assets/showcase-compact.png" alt="紧凑模式：372 × 207 DIP" width="100%">
     </td>
     <td width="62%" valign="top">
       <img src="assets/tray-showcase.png" alt="圆环百分比托盘图标" width="100%">
@@ -79,21 +79,21 @@
   <tr>
     <td width="50%" valign="top">
       <img src="assets/screenshots/main-window-dark.png" alt="暗色主题主界面" width="100%">
-      <p align="center"><sub>暗色主题 · 372 × 657 DIP</sub></p>
+      <p align="center"><sub>暗色主题 · 372 × 663 DIP</sub></p>
     </td>
     <td width="50%" valign="top">
       <img src="assets/screenshots/main-window-virtual-memory.png" alt="显示虚拟内存卡片" width="100%">
-      <p align="center"><sub>显示虚拟内存 · 372 × 707 DIP</sub></p>
+      <p align="center"><sub>显示虚拟内存 · 372 × 713 DIP</sub></p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="assets/screenshots/main-window-light.png" alt="浅色主题主界面" width="100%">
-      <p align="center"><sub>浅色主题 · 372 × 657 DIP</sub></p>
+      <p align="center"><sub>浅色主题 · 372 × 663 DIP</sub></p>
     </td>
     <td width="50%" valign="top">
       <img src="assets/screenshots/compact-mode.png" alt="紧凑模式" width="100%">
-      <p align="center"><sub>紧凑模式 · 372 × 201 DIP</sub></p>
+      <p align="center"><sub>紧凑模式 · 372 × 207 DIP</sub></p>
     </td>
   </tr>
 </table>
@@ -135,7 +135,7 @@ src/
 | 项目 | 结果 |
 | --- | --- |
 | Release 构建 | 0 错误 |
-| NUnit 回归测试 | **548 项全部通过** |
+| NUnit 回归测试 | **555 项全部通过** |
 | 真实 WPF 探针 | 暗色 / 浅色 / 虚拟内存 / 紧凑 / 大字号 / 低高度滚动 / 多语言标签省略 / 伸缩动画 |
 | 重点回归 | 30 种语言资源完整性、托盘图标生命周期、优化锁回收、受保护路径、设置防抖持久化 |
 

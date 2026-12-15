@@ -28,7 +28,7 @@ namespace WinMemoryCleaner
 
                 return Regex.Replace
                 (
-                    culture.TextInfo.ToLower(obj),
+                    obj,
                     @"(^|(?<=\.))(\s*)(\p{L})",
                     m => m.Groups[1].Value + m.Groups[2].Value + culture.TextInfo.ToUpper(m.Groups[3].Value[0])
                 );

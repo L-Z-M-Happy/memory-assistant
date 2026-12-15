@@ -36,6 +36,7 @@ namespace WinMemoryCleaner
         private double _fontSizeMinimum = 12;
         private double _fontSizeMaximum = 18;
         private readonly object _lifecycleLock = new object();
+        private readonly object _priorityLock = new object();
         private readonly ManualResetEvent _optimizationCompleted = new ManualResetEvent(true);
         private readonly CancellationToken _monitorToken;
         private Thread _appMonitor;
@@ -887,10 +888,13 @@ namespace WinMemoryCleaner
 
                     var priority = value ? Enums.Priority.Low : Enums.Priority.Normal;
 
-                    App.SetPriority(priority);
-                    _appliedRunOnPriority = priority;
+                    lock (_priorityLock)
+                    {
+                        Settings.RunOnPriority = priority;
+                        App.SetPriority(priority);
+                        _appliedRunOnPriority = priority;
+                    }
 
-                    Settings.RunOnPriority = priority;
                     Settings.Save();
 
                     RaisePropertyChanged();
@@ -1077,6 +1081,12 @@ namespace WinMemoryCleaner
             get { return Settings.UseHotkey; }
             set
             {
+                if (Settings.UseHotkey == value && (!value || _registeredHotkey != null))
+                {
+                    RaisePropertyChanged();
+                    return;
+                }
+
                 try
                 {
                     IsBusy = true;
@@ -1630,11 +1640,14 @@ namespace WinMemoryCleaner
 
         private void ApplyRunOnPriority()
         {
-            var priority = Settings.RunOnPriority;
-            if (_appliedRunOnPriority == priority) return;
+            lock (_priorityLock)
+            {
+                var priority = Settings.RunOnPriority;
+                if (_appliedRunOnPriority == priority) return;
 
-            App.SetPriority(priority);
-            _appliedRunOnPriority = priority;
+                App.SetPriority(priority);
+                _appliedRunOnPriority = priority;
+            }
         }
 
         private void SubscribeWindowBoundsNotifications()
@@ -1764,8 +1777,12 @@ namespace WinMemoryCleaner
         {
             IsBusy = true;
             NotificationService.Update(Computer.Memory, true);
-            App.SetPriority(Settings.RunOnPriority);
-            _appliedRunOnPriority = Settings.RunOnPriority;
+            lock (_priorityLock)
+            {
+                var priority = Settings.RunOnPriority;
+                App.SetPriority(priority);
+                _appliedRunOnPriority = priority;
+            }
             Memory before;
             var hasBefore = _computerService.TryGetMemory(out before);
             var result = selection.Execute(_computerService, reason);
@@ -1826,11 +1843,11 @@ namespace WinMemoryCleaner
                             var completion = new OptimizationCompletedEventArgs(requestId, LastOptimizationSucceeded);
                             try
                             {
-                                IsOptimizationRunning = false;
-                                IsBusy = false;
-                                NotificationService.Update(Computer.Memory, false);
+                                // A PropertyChanged listener may throw; each reset must still run.
+                                try { IsOptimizationRunning = false; } catch (Exception error) { Logger.Error(error); }
+                                try { IsBusy = false; } catch (Exception error) { Logger.Error(error); }
+                                try { NotificationService.Update(Computer.Memory, false); } catch (Exception error) { Logger.Error(error); }
                             }
-                            catch (Exception error) { Logger.Error(error); }
                             finally
                             {
                                 lock (_lifecycleLock)
@@ -1851,13 +1868,15 @@ namespace WinMemoryCleaner
                     Logger.Error(error);
                     try
                     {
-                        IsOptimizationRunning = false;
-                        IsBusy = false;
-                        NotificationService.Update(Computer.Memory, false);
+                        try { IsOptimizationRunning = false; } catch (Exception cleanupError) { Logger.Error(cleanupError); }
+                        try { IsBusy = false; } catch (Exception cleanupError) { Logger.Error(cleanupError); }
+                        try { NotificationService.Update(Computer.Memory, false); } catch (Exception cleanupError) { Logger.Error(cleanupError); }
                     }
-                    catch (Exception cleanupError) { Logger.Error(cleanupError); }
+                    finally
+                    {
+                        Interlocked.Exchange(ref _optimizationGate, 0);
+                    }
 
-                    Interlocked.Exchange(ref _optimizationGate, 0);
                     _optimizationCompleted.Set();
 
                     if (Settings.ShowOptimizationNotifications)
@@ -1993,9 +2012,9 @@ namespace WinMemoryCleaner
             }
             finally
             {
-                IsBusy = false;
                 lock (_lifecycleLock) _resettingSettings = false;
-                CommandManager.InvalidateRequerySuggested();
+                try { IsBusy = false; } catch (Exception error) { Logger.Error(error); }
+                try { CommandManager.InvalidateRequerySuggested(); } catch (Exception error) { Logger.Error(error); }
             }
         }
 
@@ -2045,7 +2064,8 @@ namespace WinMemoryCleaner
             var timer = sender as DispatcherTimer;
             if (timer != null) timer.Stop();
 
-            if (Interlocked.Exchange(ref _settingsSavePending, 0) != 0 && _disposed == 0)
+            // If flush already took the pending flag, it saved; if this tick took it, save even during disposal.
+            if (Interlocked.Exchange(ref _settingsSavePending, 0) != 0)
                 Settings.Save();
         }
 

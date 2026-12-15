@@ -39,8 +39,28 @@ namespace WinMemoryCleaner
             if (string.IsNullOrWhiteSpace(directory))
                 throw new UnauthorizedAccessException("The executable has no protected parent directory.");
 
-            // Reject reparse points and require an Administrators/SYSTEM-owned file and directory with no untrusted writer.
-            ProtectedFiles.VerifyDirectory(directory);
+            var matchedRoot = GetProtectedRoots()
+                .Where(candidate => IsUnder(fullPath, candidate))
+                .OrderByDescending(candidate => candidate.Length)
+                .FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(matchedRoot))
+                throw new UnauthorizedAccessException("The executable is not under a protected Program Files root.");
+
+            // Verify the complete ancestor chain. A writable intermediate directory can
+            // otherwise let an attacker replace the executable after this check.
+            var normalizedRoot = matchedRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var current = directory;
+            while (!string.IsNullOrWhiteSpace(current))
+            {
+                ProtectedFiles.VerifyDirectory(current);
+                if (current.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase))
+                    break;
+                var parent = Path.GetDirectoryName(current);
+                if (string.IsNullOrWhiteSpace(parent) || parent == current)
+                    break;
+                current = parent;
+            }
+
             ProtectedFiles.VerifyFile(fullPath);
         }
 

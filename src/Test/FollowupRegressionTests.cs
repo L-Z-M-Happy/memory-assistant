@@ -325,6 +325,28 @@ namespace WinMemoryCleaner.Test
             Assert.AreEqual(17, Convert.ToDouble(_store.Data.Values["FontSize"], CultureInfo.InvariantCulture));
         }
 
+        [Test]
+        public void UnloadedSettingsNeverWriteDefaultsOverStoredConfiguration()
+        {
+            var baselineField = typeof(Settings).GetField("_baseline", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.IsNotNull(baselineField);
+            _store.Data.Values["AlwaysOnTop"] = 1;
+            Settings.ConfigureStore(_store);
+            Assert.IsTrue(Settings.Reload());
+            try
+            {
+                baselineField.SetValue(null, null);
+                _store.WriteCount = 0;
+                Assert.IsFalse(Settings.Save());
+                Assert.AreEqual(0, _store.WriteCount);
+            }
+            finally
+            {
+                Settings.ConfigureStore(new MemorySettingsStore());
+                Settings.Reload();
+            }
+        }
+
         [TestCase(999.0, 72.0)]
         [TestCase(-1.0, 14.0)]
         [TestCase(double.NaN, 14.0)]
@@ -449,6 +471,28 @@ namespace WinMemoryCleaner.Test
             Assert.IsEmpty(store.Tasks);
         }
 
+        [Test]
+        public void MatchingTaskWithAUserWritableDescriptorIsRecreatedWithSecureAcl()
+        {
+            var store = TaskStore(false, true);
+            store.Tasks[Name] = new StartupTask(Name, WindowsDesktopIntegration.BuildTaskXml(Executable, Sid, Account), true,
+                "D:(A;;FA;;;BU)");
+
+            StartupTasks.Apply(store, true, Executable, Sid, Account);
+
+            Assert.AreEqual(TaskSecurity.SecureSddl, store.Tasks[Name].SecurityDescriptor);
+            Assert.IsTrue(store.Operations.Contains("delete:" + Name));
+        }
+
+        [Test]
+        public void TaskSecurityAcceptsTheFixedAclAndRejectsUserWritableAcls()
+        {
+            Assert.IsTrue(TaskSecurity.IsTrusted(TaskSecurity.SecureSddl));
+            Assert.IsFalse(TaskSecurity.IsTrusted("D:(A;;FA;;;BU)"));
+            Assert.IsFalse(TaskSecurity.IsTrusted(null));
+            Assert.IsFalse(TaskSecurity.IsTrusted("not a security descriptor"));
+        }
+
         private FaultSettingsStore ConfigureFaultStore()
         {
             var fault = new FaultSettingsStore();
@@ -464,7 +508,7 @@ namespace WinMemoryCleaner.Test
             if (legacy) store.Tasks[Constants.App.Title] = new StartupTask(Constants.App.Title,
                 WindowsDesktopIntegration.BuildTaskXml(@"C:\Old\Old.exe", Sid, Account), false, "legacy ACL");
             if (existing) store.Tasks[Name] = new StartupTask(Name,
-                WindowsDesktopIntegration.BuildTaskXml(@"C:\Old\Canonical.exe", Sid, Account), false, "canonical ACL");
+                WindowsDesktopIntegration.BuildTaskXml(@"C:\Old\Canonical.exe", Sid, Account), false, TaskSecurity.SecureSddl);
             return store;
         }
 

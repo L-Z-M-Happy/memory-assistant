@@ -544,7 +544,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationLevel
         {
-            get { return _optimizationLevel ?? "Optimization level"; }
+            get { return _optimizationLevel; }
             private set { _optimizationLevel = value; }
         }
 
@@ -552,7 +552,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationLight
         {
-            get { return _optimizationLight ?? "Light"; }
+            get { return _optimizationLight; }
             private set { _optimizationLight = value; }
         }
 
@@ -560,7 +560,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationStandard
         {
-            get { return _optimizationStandard ?? "Standard"; }
+            get { return _optimizationStandard; }
             private set { _optimizationStandard = value; }
         }
 
@@ -568,7 +568,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationDeep
         {
-            get { return _optimizationDeep ?? "Deep"; }
+            get { return _optimizationDeep; }
             private set { _optimizationDeep = value; }
         }
 
@@ -576,7 +576,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationLightDescription
         {
-            get { return _optimizationLightDescription ?? "Low-priority standby pages and duplicate-page combining. XP/2003: system file cache only."; }
+            get { return _optimizationLightDescription; }
             private set { _optimizationLightDescription = value; }
         }
 
@@ -584,7 +584,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationStandardDescription
         {
-            get { return _optimizationStandardDescription ?? "Adds process working sets and system file cache cleanup. Applications may reload data."; }
+            get { return _optimizationStandardDescription; }
             private set { _optimizationStandardDescription = value; }
         }
 
@@ -592,7 +592,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string OptimizationDeepDescription
         {
-            get { return _optimizationDeepDescription ?? "Adds full standby, modified-page and volume writeback, and registry cache cleanup. May increase disk activity."; }
+            get { return _optimizationDeepDescription; }
             private set { _optimizationDeepDescription = value; }
         }
 
@@ -601,19 +601,19 @@ namespace WinMemoryCleaner
         /// <summary>Gets the manual-selection label.</summary>
         [DataMember]
         public string OptimizationCustom
-        { get { return _optimizationCustom ?? "Custom"; } private set { _optimizationCustom = value; } }
+        { get { return _optimizationCustom; } private set { _optimizationCustom = value; } }
         /// <summary>Gets the manual-selection explanation.</summary>
         [DataMember]
         public string OptimizationCustomDescription
-        { get { return _optimizationCustomDescription ?? "Uses the checked memory areas. Restore the selected preset with the reset arrow. No checked areas means no optimization."; } private set { _optimizationCustomDescription = value; } }
+        { get { return _optimizationCustomDescription; } private set { _optimizationCustomDescription = value; } }
         /// <summary>Gets the restore-preset action label.</summary>
         [DataMember]
         public string OptimizationRestorePreset
-        { get { return _optimizationRestorePreset ?? "Restore the selected preset"; } private set { _optimizationRestorePreset = value; } }
+        { get { return _optimizationRestorePreset; } private set { _optimizationRestorePreset = value; } }
         [DataMember]
         public string OptimizationScope
         {
-            get { return _optimizationScope ?? "Choose a preset or edit these memory areas. Selecting a preset replaces manual changes. Process exclusions apply only to working-set cleanup. Unsupported areas cannot be selected."; }
+            get { return _optimizationScope; }
             private set { _optimizationScope = value; }
         }
 
@@ -621,7 +621,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string ErrorSaveSettings
         {
-            get { return _errorSaveSettings ?? "Settings could not be saved. These changes are not persisted: {0}"; }
+            get { return _errorSaveSettings; }
             private set { _errorSaveSettings = value; }
         }
 
@@ -630,7 +630,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string ErrorStartupTask
         {
-            get { return _errorStartupTask ?? "The startup task could not be changed. Service configuration was aborted."; }
+            get { return _errorStartupTask; }
             private set { _errorStartupTask = value; }
         }
 
@@ -638,7 +638,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string ErrorResetStartup
         {
-            get { return _errorResetStartup ?? "The startup task could not be removed. The configuration was not reset."; }
+            get { return _errorResetStartup; }
             private set { _errorResetStartup = value; }
         }
 
@@ -646,7 +646,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string ResetCloseRunningApp
         {
-            get { return _resetCloseRunningApp ?? "Close the running desktop application before resetting its configuration."; }
+            get { return _resetCloseRunningApp; }
             private set { _resetCloseRunningApp = value; }
         }
 
@@ -655,7 +655,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string Language
         {
-            get { return _language ?? "Language"; }
+            get { return _language; }
             private set { _language = value; }
         }
 
@@ -664,7 +664,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string FontSize
         {
-            get { return _fontSize ?? "Font size"; }
+            get { return _fontSize; }
             private set { _fontSize = value; }
         }
 
@@ -672,7 +672,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string NoWorkingSetsOptimized
         {
-            get { return _noWorkingSetsOptimized ?? "No process working set was optimized ({0} access-denied processes)."; }
+            get { return _noWorkingSetsOptimized; }
             private set { _noWorkingSetsOptimized = value; }
         }
 
@@ -680,7 +680,7 @@ namespace WinMemoryCleaner
         [DataMember]
         public string MemorySampleUnavailable
         {
-            get { return _memorySampleUnavailable ?? "A fresh memory sample is unavailable. The amount freed cannot be measured."; }
+            get { return _memorySampleUnavailable; }
             private set { _memorySampleUnavailable = value; }
         }
 

@@ -82,6 +82,30 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void OptimizationCleanupSurvivesAThrowingRunningListener()
+        {
+            using (var vm = new MainViewModel(new TestComputerService(), new TestHotkeyService(), new TestNotificationService(), false))
+            {
+                var thrown = false;
+                PropertyChangedEventHandler throwing = (sender, args) =>
+                {
+                    if (args.PropertyName == "IsOptimizationRunning" && !vm.IsOptimizationRunning && !thrown)
+                    {
+                        thrown = true;
+                        throw new InvalidOperationException("injected worker cleanup failure");
+                    }
+                };
+                vm.PropertyChanged += throwing;
+                try
+                {
+                    vm.OptimizeCommand.Execute(null);
+                    Assert.IsTrue(RegressionTests.WaitUntil(() => thrown && !vm.IsOptimizationRunning && !vm.IsBusy && vm.CanOptimize, 2000));
+                }
+                finally { vm.PropertyChanged -= throwing; }
+            }
+        }
+
+        [Test]
         public void OptimizationSetupFailureReleasesTheLifecycleGate()
         {
             using (var vm = new MainViewModel(new TestComputerService(), new TestHotkeyService(), new TestNotificationService(), false))
@@ -102,12 +126,37 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void CapitalizePreservesInternalCasing()
+        {
+            Assert.AreEqual("Startmenü-Verknüpfung erstellen", "Startmenü-Verknüpfung erstellen".Capitalize());
+            Assert.AreEqual("Donasi Anda", "donasi Anda".Capitalize());
+            Assert.AreEqual("Hallo. Welt", "hallo. welt".Capitalize());
+        }
+
+        [Test]
         public void ProtectedExecutableOnlyAcceptsProgramFilesDescendants()
         {
             Assert.IsTrue(ProtectedExecutable.IsUnder(@"C:\Program Files\MemoryAssistant\App.exe", @"C:\Program Files"));
             Assert.IsTrue(ProtectedExecutable.IsUnder(@"C:\Program Files (x86)\MemoryAssistant\App.exe", @"C:\Program Files (x86)"));
             Assert.IsFalse(ProtectedExecutable.IsUnder(@"C:\Program Files2\MemoryAssistant\App.exe", @"C:\Program Files"));
             Assert.IsFalse(ProtectedExecutable.IsUnder(@"C:\Users\Owner\Downloads\App.exe", @"C:\Program Files"));
+        }
+
+        [Test]
+        public void ProtectedSecurityRejectsGenericAllAndAllowsCreatorOwner()
+        {
+            var administrators = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+            var users = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null);
+            var creatorOwner = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.CreatorOwnerSid, null);
+            var security = new System.Security.AccessControl.DirectorySecurity();
+            security.SetOwner(administrators);
+            security.SetAccessRuleProtection(true, false);
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(administrators, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(creatorOwner, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            Assert.DoesNotThrow(() => ProtectedFiles.VerifySecurity(security));
+
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(users, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+            Assert.Throws<UnauthorizedAccessException>(() => ProtectedFiles.VerifySecurity(security));
         }
 
         [Test]

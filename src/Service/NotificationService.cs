@@ -23,6 +23,7 @@ namespace WinMemoryCleaner
         private int _currentRotationAngle;
         private Icon _currentIcon;
         private volatile bool _disposed;
+        private int _disposePosted;
         private readonly Icon _imageIcon;
         private Icon _memoryIcon;
         private int _memoryIconPercentage = -1;
@@ -131,13 +132,33 @@ namespace WinMemoryCleaner
         /// <param name="disposing"><c>true</c> to release both managed and unmanaged resources; <c>false</c> to release only unmanaged resources.</param>
         protected virtual void Dispose(bool disposing)
         {
+            if (!disposing)
+                return;
+
             var app = WpfApplication.Current;
-            if (disposing && app != null && !app.Dispatcher.CheckAccess())
+            if (app != null && !app.Dispatcher.CheckAccess())
             {
-                DispatcherHelper.Post(() => Dispose(true));
+                if (System.Threading.Interlocked.Exchange(ref _disposePosted, 1) != 0)
+                    return;
+
+                if (!DispatcherHelper.Post(() =>
+                {
+                    System.Threading.Interlocked.Exchange(ref _disposePosted, 0);
+                    Dispose(true);
+                }))
+                {
+                    // The dispatcher is shutting down; release native resources synchronously.
+                    System.Threading.Interlocked.Exchange(ref _disposePosted, 0);
+                    DisposeCore();
+                }
                 return;
             }
-            if (disposing)
+
+            DisposeCore();
+        }
+
+        private void DisposeCore()
+        {
             {
                 lock (_disposeLock)
                 {
@@ -161,10 +182,13 @@ namespace WinMemoryCleaner
                     Logger.Debug(ex);
                 }
 
+                ContextMenuStrip menu = null;
                 try
                 {
                     if (_notifyIcon != null)
                     {
+                        menu = _notifyIcon.ContextMenuStrip;
+                        _notifyIcon.ContextMenuStrip = null;
                         _notifyIcon.Visible = false;
                         _notifyIcon.Icon = null;
                     }
@@ -216,6 +240,16 @@ namespace WinMemoryCleaner
                 {
                     if (_notifyIcon != null)
                         _notifyIcon.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Debug(ex);
+                }
+
+                try
+                {
+                    if (menu != null)
+                        menu.Dispose();
                 }
                 catch (Exception ex)
                 {
@@ -324,10 +358,10 @@ namespace WinMemoryCleaner
                 if (rendered == null || ReferenceEquals(rendered, _imageIcon))
                     return rendered ?? _imageIcon;
 
-                var previous = _memoryIcon;
+                // Update owns the swap: it disposes the previous current icon only
+                // after NotifyIcon.Icon points at the replacement.
                 _memoryIcon = rendered;
                 _memoryIconPercentage = percentage;
-                if (previous != null && !ReferenceEquals(previous, _imageIcon)) previous.Dispose();
                 return _memoryIcon;
             }
             catch
@@ -399,9 +433,10 @@ namespace WinMemoryCleaner
                     using (var textBrush = new SolidBrush(Color.FromArgb(255, 249, 253, 255)))
                     using (var font = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel))
                     using (var label = new GraphicsPath())
+                    using (var format = StringFormat.GenericTypographic)
                     {
                         var text = percentage.ToString(CultureInfo.InvariantCulture);
-                        label.AddString(text, font.FontFamily, (int)FontStyle.Bold, font.Size, new PointF(0, 0), StringFormat.GenericTypographic);
+                        label.AddString(text, font.FontFamily, (int)FontStyle.Bold, font.Size, new PointF(0, 0), format);
                         var bounds = label.GetBounds();
                         var targetWidth = text.Length >= 3 ? 21.5f : 22.2f;
                         var targetHeight = text.Length >= 3 ? 15.2f : 17.4f;

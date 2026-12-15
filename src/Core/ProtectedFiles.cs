@@ -9,16 +9,26 @@ namespace WinMemoryCleaner
     {
         private static readonly SecurityIdentifier Administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
         private static readonly SecurityIdentifier SystemAccount = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        private const FileSystemRights WriteRights = FileSystemRights.Write | FileSystemRights.Delete |
-            FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        private static readonly SecurityIdentifier TrustedInstaller = new SecurityIdentifier("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464");
+        private static readonly SecurityIdentifier CreatorOwner = new SecurityIdentifier(WellKnownSidType.CreatorOwnerSid, null);
+        // Include generic and individual write bits; enum FileSystemRights does not map GENERIC_ALL.
+        private const int WriteRights = 0x00000002 | 0x00000004 | 0x00000010 | 0x00000040 | 0x00000100 |
+            0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
 
         internal static void RejectReparsePoints(string path)
         {
             var current = Path.GetFullPath(path);
             while (!string.IsNullOrEmpty(current))
             {
-                if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("Reparse points are not permitted in a protected deployment path.");
+                try
+                {
+                    // File.GetAttributes also inspects dangling links, unlike File.Exists.
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("Reparse points are not permitted in a protected deployment path.");
+                }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
+
                 var parent = Path.GetDirectoryName(current);
                 if (parent == current) break;
                 current = parent;
@@ -34,20 +44,27 @@ namespace WinMemoryCleaner
         internal static void VerifySecurity(FileSystemSecurity security)
         {
             var owner = security.GetOwner(typeof(SecurityIdentifier));
-            if (!Administrators.Equals(owner) && !SystemAccount.Equals(owner))
-                throw new UnauthorizedAccessException("The deployment directory is not owned by Administrators or SYSTEM.");
+            if (!IsProtectedIdentity(owner))
+                throw new UnauthorizedAccessException("The deployment directory is not owned by Administrators, SYSTEM, or TrustedInstaller.");
 
             var hasAllowRule = false;
             foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
             {
                 if (rule.AccessControlType != AccessControlType.Allow) continue;
                 hasAllowRule = true;
-                if ((rule.FileSystemRights & WriteRights) != 0 && !Administrators.Equals(rule.IdentityReference) && !SystemAccount.Equals(rule.IdentityReference))
+                if (((int)rule.FileSystemRights & WriteRights) != 0 &&
+                    !IsProtectedIdentity(rule.IdentityReference) &&
+                    !CreatorOwner.Equals(rule.IdentityReference))
                     throw new UnauthorizedAccessException("The deployment directory permits an untrusted writer.");
             }
 
             if (!hasAllowRule)
                 throw new UnauthorizedAccessException("The deployment directory has no explicit allow rules.");
+        }
+
+        private static bool IsProtectedIdentity(IdentityReference identity)
+        {
+            return Administrators.Equals(identity) || SystemAccount.Equals(identity) || TrustedInstaller.Equals(identity);
         }
 
         internal static void VerifyFile(string path)

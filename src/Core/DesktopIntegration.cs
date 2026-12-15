@@ -151,26 +151,62 @@ namespace WinMemoryCleaner
         public void SetShortcut(bool enabled)
         {
             var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+            // A user-controlled Start Menu junction must not redirect an elevated write or delete.
+            ProtectedFiles.RejectReparsePoints(programs);
             var path = Path.Combine(programs, Constants.App.Shortcut);
             var legacyPath = Path.Combine(programs, Constants.App.LegacyShortcut);
             if (!enabled) { DeleteShortcut(path); DeleteShortcut(legacyPath); return; }
-            if ((File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) ||
-                (File.Exists(legacyPath) && (File.GetAttributes(legacyPath) & FileAttributes.ReparsePoint) != 0))
-                throw new IOException("Refusing to overwrite a shortcut that is a reparse point.");
+            ProtectedFiles.RejectReparsePoints(path);
+            ProtectedFiles.RejectReparsePoints(legacyPath);
+
+            // Write to a random file in the same directory, then replace the directory entry.
+            // IPersistFile.Save follows links, so never point it directly at the destination.
+            var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             var link = (ShellInterop.IShellLink)new ShellInterop.ShellLink();
             try
             {
                 link.SetDescription(Constants.App.DisplayName);
                 link.SetPath(App.Path);
                 link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
-                ((IPersistFile)link).Save(path, false);
+                ((IPersistFile)link).Save(temporaryPath, false);
+                ProtectedFiles.RejectReparsePoints(temporaryPath);
+                ProtectedFiles.RejectReparsePoints(path);
+                ReplaceShortcut(temporaryPath, path);
                 DeleteShortcut(legacyPath);
             }
-            finally { Marshal.FinalReleaseComObject(link); }
+            finally
+            {
+                Marshal.FinalReleaseComObject(link);
+                try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+            }
+        }
+
+        private static void ReplaceShortcut(string temporaryPath, string path)
+        {
+            if (File.Exists(path))
+            {
+                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Refusing to overwrite a shortcut that is a reparse point.");
+                File.Replace(temporaryPath, path, null);
+                return;
+            }
+
+            try
+            {
+                File.Move(temporaryPath, path);
+            }
+            catch (IOException)
+            {
+                if (!File.Exists(path)) throw;
+                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Refusing to overwrite a shortcut that is a reparse point.");
+                File.Replace(temporaryPath, path, null);
+            }
         }
 
         internal static void DeleteShortcut(string path)
         {
+            ProtectedFiles.RejectReparsePoints(path);
             // File.Delete already succeeds when absent, but preserves access/sharing failures.
             File.Delete(path);
         }

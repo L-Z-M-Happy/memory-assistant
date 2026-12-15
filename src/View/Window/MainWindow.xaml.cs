@@ -270,7 +270,7 @@ namespace WinMemoryCleaner
             // Exclusions are sorted, so reveal the new row after the collection has been laid out.
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (_viewModel == null) return;
+                if (_viewModel == null || !IsLoaded || !IsVisible) return;
 
                 var target = ProcessExclusionList.Items.Cast<object>()
                     .FirstOrDefault(item => string.Equals(item as string, process, StringComparison.OrdinalIgnoreCase));
@@ -313,16 +313,6 @@ namespace WinMemoryCleaner
         /// <param name="sender">The sender.</param>
         /// <param name="e">The <see cref="MouseButtonEventArgs"/> instance containing the event data.</param>
         private void OnComboBoxMouseRightButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            SetFocusTo(Optimize);
-        }
-
-        /// <summary>
-        /// Called when the compact mode button is clicked.
-        /// </summary>
-        /// <param name="sender">The sender.</param>
-        /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
-        private void OnCompactModeButtonClick(object sender, RoutedEventArgs e)
         {
             SetFocusTo(Optimize);
         }
@@ -415,13 +405,13 @@ namespace WinMemoryCleaner
             }
             else
             {
-             // Wait for the button to be enabled before trying to refocus it
-           // The button is disabled while IsOptimizationRunning = true
+                // Wait for the button to be enabled before trying to refocus it.
                 Dispatcher.BeginInvoke(new Action(() =>
-             {
-              SetFocusTo(Optimize, force: true);
-           }), System.Windows.Threading.DispatcherPriority.Loaded);
- }
+                {
+                    if (!IsLoaded || !IsVisible) return;
+                    SetFocusTo(Optimize, force: true);
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
         }
 
         /// <summary>
@@ -497,6 +487,7 @@ namespace WinMemoryCleaner
                 // Then re-focus the element after a brief delay to allow animation state to reset
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (!IsLoaded || !IsVisible) return;
                     Keyboard.Focus(uiElement);
                     FocusManager.SetFocusedElement(this, inputElement);
                 }), System.Windows.Threading.DispatcherPriority.Input);

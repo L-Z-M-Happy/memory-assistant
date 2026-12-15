@@ -1,10 +1,70 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Xml;
 
 namespace WinMemoryCleaner
 {
+    internal static class TaskSecurity
+    {
+        internal const string SecureSddl = "O:BAG:SYD:(A;;FA;;;BA)(A;;FA;;;SY)(A;;FR;;;AU)";
+
+        private static readonly SecurityIdentifier Administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        private static readonly SecurityIdentifier SystemAccount = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+        private static readonly SecurityIdentifier TrustedInstaller = new SecurityIdentifier("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464");
+        private const int TaskWrite = 0x00000004;
+        private const int Delete = 0x00010000;
+        private const int WriteDac = 0x00040000;
+        private const int WriteOwner = 0x00080000;
+        private const int GenericAll = 0x10000000;
+        private const int GenericWrite = 0x40000000;
+        private const int WriteMask = TaskWrite | Delete | WriteDac | WriteOwner | GenericAll | GenericWrite;
+
+        internal static bool IsTrusted(string sddl)
+        {
+            if (string.IsNullOrWhiteSpace(sddl))
+                return false;
+
+            try
+            {
+                var descriptor = new RawSecurityDescriptor(sddl);
+                if (!IsTrustedSid(descriptor.Owner) || descriptor.DiscretionaryAcl == null)
+                    return false;
+
+                foreach (GenericAce ace in descriptor.DiscretionaryAcl)
+                {
+                    var known = ace as KnownAce;
+                    if (known == null || !IsAllowAce(known.AceType) || IsTrustedSid(known.SecurityIdentifier))
+                        continue;
+                    if ((known.AccessMask & WriteMask) != 0)
+                        return false;
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsTrustedSid(SecurityIdentifier sid)
+        {
+            return sid != null && (Administrators.Equals(sid) || SystemAccount.Equals(sid) || TrustedInstaller.Equals(sid));
+        }
+
+        private static bool IsAllowAce(AceType type)
+        {
+            return type == AceType.AccessAllowed ||
+                   type == AceType.AccessAllowedCompound ||
+                   type == AceType.AccessAllowedObject ||
+                   type == AceType.AccessAllowedCallback ||
+                   type == AceType.AccessAllowedCallbackObject;
+        }
+    }
+
     internal sealed class StartupTask
     {
         internal readonly string Name, Xml, SecurityDescriptor;
@@ -137,18 +197,24 @@ namespace WinMemoryCleaner
             var touched = false;
             var legacyTouched = false;
             var originalMatches = false;
+            var originalSecurityTrusted = original != null && TaskSecurity.IsTrusted(original.SecurityDescriptor);
             if (enabled && original != null)
             {
                 try { Verify(original, path, sid, account); originalMatches = true; }
                 catch (InvalidOperationException) { originalMatches = false; }
             }
+            // A matching task with a user-writable descriptor is not a safe elevated task.
+            if (originalMatches && !originalSecurityTrusted)
+                originalMatches = false;
             try
             {
                 if (enabled && !originalMatches)
                 {
                     touched = true;
+                    if (original != null && !originalSecurityTrusted)
+                        Operation("removing untrusted task '" + name + "' before recreation", () => store.Delete(name));
                     Register(store, new StartupTask(name, WindowsDesktopIntegration.BuildTaskXml(path, sid, account), true,
-                        original == null ? null : original.SecurityDescriptor), original);
+                        originalSecurityTrusted ? original.SecurityDescriptor : TaskSecurity.SecureSddl), original);
                     var registered = Operation("reading task '" + name + "' after registration", () => store.Read(name));
                     Operation("verifying task '" + name + "'", () => Verify(registered, path, sid, account));
                 }

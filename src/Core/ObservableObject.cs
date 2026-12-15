@@ -29,8 +29,10 @@ namespace WinMemoryCleaner
         /// <param name="propertyName">Name of the property.</param>
         public void RaisePropertyChanged([CallerMemberName] string propertyName = null)
         {
-            if (PropertyChanged != null)
-                PropertyChanged.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            var handler = PropertyChanged;
+
+            if (handler != null)
+                handler(this, new PropertyChangedEventArgs(propertyName));
         }
 
         /// <summary>
@@ -57,7 +59,7 @@ namespace WinMemoryCleaner
                         var propertyName = property.Name;
 
                         if (!string.IsNullOrEmpty(propertyName))
-                            RaisePropertyChanged(propertyName);
+                            handler(this, new PropertyChangedEventArgs(propertyName));
                     }
                 }
             }
