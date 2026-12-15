@@ -1,57 +1,121 @@
-# 内存助手
+<div align="center">
+  <img src="assets/banner.png" alt="内存助手 — 轻量、清晰、顺手的 Windows 内存优化体验" width="100%">
+</div>
 
-内存助手是一款面向 Windows 的轻量内存优化工具，使用 C#、WPF 与原生 Windows API 开发，项目以 .NET Framework 4.0 为兼容目标构建，运行时需要 .NET Framework 4.5 或更高版本。它提供分等级内存清理、自动优化、进程排除、全局热键和系统托盘百分比读数。
+<div align="center">
+  <img src="assets/badges/windows.png" height="28" alt="Windows 10 / 11">
+  <img src="assets/badges/dotnet.png" height="28" alt=".NET Framework 4.5+">
+  <img src="assets/badges/languages.png" height="28" alt="30 languages">
+  <img src="assets/badges/tests.png" height="28" alt="546 tests passed">
+  <img src="assets/badges/license.png" height="28" alt="GPL-3.0">
+</div>
 
-> 底层 Windows 内存管理逻辑遵循 GPL-3.0，许可与来源说明见 [LICENSE](LICENSE) 及文末致谢。
+<br>
 
-## 界面
+<p align="center">
+  <strong>内存助手</strong> 是一款面向 Windows 的轻量内存优化工具。用 iOS 风格的清爽界面，把分等级内存清理、自动优化、进程排除、全局热键和托盘百分比读数，装进一个 372 DIP 宽的紧凑窗口里。
+</p>
 
-主界面采用与紧凑模式同宽的 372 DIP 窄版布局：各分组自上而下排列，设置与内存区域的复选框采用两列平铺，过长标签在单元格内省略并可悬停查看全文；排除进程的选择与添加同排。默认尺寸下全部控件直接列出，不使用页面滚动；当屏幕可用高度不足以容纳全部内容时，中间内容区按需显示滚动条，底部内存统计和优化操作始终固定可见。行距经过压缩。切换紧凑模式时，窗口高度以缓动动画平滑展开或收起。
+<p align="center">
+  <a href="https://github.com/L-Z-M-Happy/memory-assistant/releases/latest"><img src="assets/badges/download.png" height="52" alt="下载最新版 v3.0.8"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/L-Z-M-Happy/memory-assistant/tree/main/src"><img src="assets/badges/source.png" height="52" alt="浏览源码"></a>
+</p>
 
-![主界面暗色](assets/screenshots/main-window-dark.png)
+## 为什么选择内存助手
 
-![显示虚拟内存](assets/screenshots/main-window-virtual-memory.png)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎛 372 DIP 窄版布局</h3>
+      <p>完整界面与紧凑模式同宽。设置和内存区域两列平铺，默认尺寸列出全部控件、无需滚动；屏幕高度不足或字号放大时，中间内容区按需滚动，底部内存统计与优化按钮始终固定可见。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚡ 三种等级 + 手动控制</h3>
+      <p>轻度、标准、深度预设一键切换，也可以逐项勾选内存区域。进程排除只影响工作集清理，自动优化、全局热键和低优先级运行均可按需开启。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🍃 iOS 风格界面</h3>
+      <p>圆角卡片、圆形勾选、蓝色滑块、拨动开关与胶囊主按钮。支持暗色 / 浅色主题、字号调节、30 种语言，以及带缓动动画的紧凑模式。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📊 圆弧内存统计</h3>
+      <p>物理内存与虚拟内存使用圆弧进度展示，保留使用量与可用量摘要。一眼看清当前状态，再决定是否执行清理。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔵 圆环百分比托盘</h3>
+      <p>针对 16 px 托盘尺寸优化的圆环读数，小尺寸依旧清晰。优化过程中高亮圆弧旋转提示进度；托盘左键显示 / 隐藏窗口，右键菜单直接优化。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡 安全与可靠</h3>
+      <p>启动任务与服务安装仅允许在受保护的 Program Files 路径运行，并校验所有者、写入 ACL 与重解析点。设置防抖保存，546 项回归测试覆盖关键路径。</p>
+    </td>
+  </tr>
+</table>
 
-浅色主题与紧凑模式：
+## 界面赏析
 
-![浅色主题](assets/screenshots/main-window-light.png)
+![内存助手界面：暗色主题、虚拟内存卡片与浅色主题](assets/showcase.png)
 
-![紧凑模式](assets/screenshots/compact-mode.png)
+<table>
+  <tr>
+    <td width="38%" valign="top">
+      <img src="assets/showcase-compact.png" alt="紧凑模式：372 × 201 DIP" width="100%">
+    </td>
+    <td width="62%" valign="top">
+      <img src="assets/tray-showcase.png" alt="圆环百分比托盘图标" width="100%">
+    </td>
+  </tr>
+</table>
 
-## 特色
+<details>
+<summary>查看单张界面原图</summary>
 
-- iOS 风格视觉：圆角分组卡片、圆形勾选、蓝色滑块、胶囊主操作按钮和拨动开关。
-- 默认尺寸无页面滚动的精简 WPF 界面，屏幕高度不足时中间内容区按需滚动；完整界面与紧凑模式同为 372 DIP 宽；设置和内存区域采用两列选项平铺以压缩高度。
-- 物理内存、虚拟内存使用圆弧进度显示，保留使用量与可用量摘要。
-- 应用图标为蓝色玻璃底板、RAM 内存条与清扫刷组合图案。
-- 托盘图标独立显示为深蓝圆角底板、青蓝进度环和放大的内存占用数字，针对 16px 托盘尺寸优化；优化过程中高亮圆弧旋转。
-- 支持轻度、标准和深度优化等级，也可手动勾选内存区域。
-- 支持进程排除、自动优化、全局热键、开机启动、低优先级运行、托盘菜单和通知。
-- 多语言界面、轻/暗主题、字号调节，以及带高度缓动动画的紧凑模式。
-- 保留 `WinMemoryCleaner.exe` 文件名，以兼容已有服务、计划任务、注册表与单实例配置。
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/main-window-dark.png" alt="暗色主题主界面" width="100%">
+      <p align="center"><sub>暗色主题 · 372 × 678 DIP</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/main-window-virtual-memory.png" alt="显示虚拟内存卡片" width="100%">
+      <p align="center"><sub>显示虚拟内存 · 372 × 728 DIP</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/main-window-light.png" alt="浅色主题主界面" width="100%">
+      <p align="center"><sub>浅色主题 · 372 × 678 DIP</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/compact-mode.png" alt="紧凑模式" width="100%">
+      <p align="center"><sub>紧凑模式 · 372 × 201 DIP</sub></p>
+    </td>
+  </tr>
+</table>
 
-托盘实际尺寸与主图标：
-
-![托盘百分比](assets/screenshots/tray-percent-readability.png)
-
-![应用图标](assets/screenshots/app-icon.png)
+</details>
 
 ## 下载与运行
 
-推荐从 [Releases](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) 下载：
+| 文件 | 说明 |
+| --- | --- |
+| [`MemoryAssistant-3.0.8.zip`](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) | 推荐下载：解压后运行，包含 EXE、README 与 LICENSE |
+| [`WinMemoryCleaner.exe`](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) | 单文件可执行程序，也可从仓库 `dist/` 中获取 |
 
-- `MemoryAssistant-3.0.8.zip`：解压后运行。
-- `WinMemoryCleaner.exe`：单文件可执行程序，也可从仓库 `dist/` 中获取。
+> [!NOTE]
+> 程序需要 **管理员权限** 才能清理系统内存，启动时会出现 UAC 提示。运行时需要 **.NET Framework 4.5 或更高版本**；项目以 .NET Framework 4.0 为兼容目标构建，Windows 10/11 通常已自带 4.8。
 
-程序需要 **管理员权限** 才能清理系统内存，启动时会出现 UAC 提示。运行时需要 **.NET Framework 4.5 或更高版本**（Windows 10/11 通常已自带 4.8；WPF 静态属性绑定依赖 4.5+ 运行时）。
-
-> 本构建没有使用上游官方 Authenticode 签名，Windows SmartScreen 可能提示未知发布者。仓库同时提供源码，可自行检查或编译。
-
-内存清理会改变系统缓存和工作集状态，请根据实际需要选择优化等级。深度清理可能带来短暂的磁盘活动和页面重新加载。
+> [!WARNING]
+> 本构建没有使用上游官方 Authenticode 签名，Windows SmartScreen 可能提示未知发布者。仓库同时提供源码，可自行检查或编译。内存清理会改变系统缓存和工作集状态，深度清理可能带来短暂的磁盘活动和页面重新加载，请根据实际需要选择优化等级。
 
 ## 从源码构建
 
-项目位于 `src/`：
+项目位于 `src/`，使用 C# 与 WPF 开发：
 
 ```text
 src/
@@ -64,18 +128,20 @@ src/
   Test/          NUnit 2.6.4 回归测试
 ```
 
-构建入口为 `src/WinMemoryCleaner.sln`，项目以 .NET Framework 4.0 兼容目标构建，运行时要求 .NET Framework 4.5 或更高版本。先还原 NuGet 包，再使用 Visual Studio 或 MSBuild 构建 `Release | AnyCPU`。
+构建入口为 `src/WinMemoryCleaner.sln`。项目以 .NET Framework 4.0 兼容目标构建，运行时要求 .NET Framework 4.5 或更高版本。先还原 NuGet 包，再使用 Visual Studio 或 MSBuild 构建 `Release | AnyCPU`。
 
-当前工作区的构建、验证和已知限制记录在 [LOCAL_BUILD.md](LOCAL_BUILD.md)；架构说明见 [ARCHITECTURE.zh-CN.md](ARCHITECTURE.zh-CN.md)。
+更多资料：[构建与验证记录](LOCAL_BUILD.md) · [架构说明](ARCHITECTURE.zh-CN.md)
 
-## 验证
+## 验证与质量
 
-- Release 构建成功，0 错误。
-- NUnit 回归集 **546 项全部通过**，包含 30 种语言资源完整性、托盘图标生命周期、优化锁回收、受保护路径和设置防抖持久化回归。
-- WPF 窗口探针覆盖暗色、浅色、显示虚拟内存、大字号、低高度滚动、多语言标签省略和紧凑模式伸缩动画。
-- 当前构建未执行真实全局内存清理、服务安装或计划任务写入；严格静态分析仍需在具备完整规则集的构建环境中验证。
+| 项目 | 结果 |
+| --- | --- |
+| Release 构建 | 0 错误 |
+| NUnit 回归测试 | **546 项全部通过** |
+| 真实 WPF 探针 | 暗色 / 浅色 / 虚拟内存 / 紧凑 / 大字号 / 低高度滚动 / 多语言标签省略 / 伸缩动画 |
+| 重点回归 | 30 种语言资源完整性、托盘图标生命周期、优化锁回收、受保护路径、设置防抖持久化 |
 
-本仓库的 `dist/` 目录保留了可运行构建产物，便于直接试用。
+当前构建未执行真实全局内存清理、服务安装或计划任务写入；严格静态分析仍需在具备完整规则集的构建环境中验证。完整记录见 [LOCAL_BUILD.md](LOCAL_BUILD.md)。
 
 ## 致谢与许可
 
@@ -83,3 +149,7 @@ src/
 - 许可证：[GNU General Public License v3.0](LICENSE)。
 
 界面布局、iOS 风格控件、图标、托盘百分比显示和构建验证流程为本项目的独立设计。
+
+<div align="center">
+  <sub>内存助手 · 让 Windows 内存管理更清爽</sub>
+</div>
