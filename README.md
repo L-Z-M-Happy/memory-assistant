@@ -105,7 +105,7 @@
 | 文件 | 说明 |
 | --- | --- |
 | [`MemoryAssistant-3.0.8.zip`](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) | 推荐下载：解压后运行，包含 EXE、README 与 LICENSE |
-| [`WinMemoryCleaner.exe`](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) | 单文件可执行程序，也可从仓库 `dist/` 中获取 |
+| [`内存助手.exe`](https://github.com/L-Z-M-Happy/memory-assistant/releases/latest) | 单文件可执行程序，也可从仓库 `dist/` 中获取 |
 
 > [!NOTE]
 > 程序需要 **管理员权限** 才能清理系统内存，启动时会出现 UAC 提示。运行时需要 **.NET Framework 4.5 或更高版本**；项目以 .NET Framework 4.0 为兼容目标构建，Windows 10/11 通常已自带 4.8。

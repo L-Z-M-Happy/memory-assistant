@@ -244,6 +244,8 @@ namespace WinMemoryCleaner.Test
         public void DisplayBrandPreservesExistingIntegrationIdentity()
         {
             Assert.AreEqual("内存助手", Constants.App.DisplayName);
+            Assert.AreEqual("内存助手", Constants.App.ExecutableName);
+            Assert.AreEqual("内存助手.exe", Constants.App.ExecutableFileName);
             Assert.AreEqual("内存助手.lnk", Constants.App.Shortcut);
             Assert.AreEqual("Windows Memory Cleaner.lnk", Constants.App.LegacyShortcut);
             Assert.AreEqual("WinMemoryCleaner", Constants.App.Name);

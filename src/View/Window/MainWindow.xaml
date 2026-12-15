@@ -11,7 +11,7 @@
             FocusManager.FocusedElement="{Binding ElementName=Optimize}"
             FontSize="{Binding FontSize}"
             Foreground="{DynamicResource SecondaryForeground}"
-            Icon="/WinMemoryCleaner;component/Resources/Images/win-memory-cleaner.ico"
+            Icon="/内存助手;component/Resources/Images/win-memory-cleaner.ico"
             MaxHeight="{Binding WindowMaximumHeight}"
             ResizeMode="NoResize"
             SizeToContent="WidthAndHeight"
@@ -45,7 +45,7 @@
                             VerticalAlignment="Center">
                     <Image Height="22"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="/WinMemoryCleaner;component/Resources/Images/win-memory-cleaner.ico"
+                           Source="/内存助手;component/Resources/Images/win-memory-cleaner.ico"
                            VerticalAlignment="Center"
                            Width="22" />
                     <TextBlock FontWeight="SemiBold"

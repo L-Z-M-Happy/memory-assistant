@@ -848,7 +848,9 @@ namespace WinMemoryCleaner
                         try
                         {
                             var name = process.ProcessName;
-                            if (!name.Equals(Constants.App.Name, StringComparison.OrdinalIgnoreCase) && !exclusions.Contains(name, StringComparer.OrdinalIgnoreCase)) names.Add(name);
+                            if (!name.Equals(Constants.App.ExecutableName, StringComparison.OrdinalIgnoreCase) &&
+                                !name.Equals(Constants.App.Name, StringComparison.OrdinalIgnoreCase) &&
+                                !exclusions.Contains(name, StringComparer.OrdinalIgnoreCase)) names.Add(name);
                         }
                         catch (InvalidOperationException) { }
                         catch (System.ComponentModel.Win32Exception) { }

@@ -20,6 +20,8 @@ namespace WinMemoryCleaner
             public const string KeyFile = "WinMemoryCleaner.snk";
             public const string License = "GPL-3.0";
             public const string DisplayName = "内存助手";
+            public const string ExecutableName = "内存助手";
+            public const string ExecutableFileName = ExecutableName + ".exe";
             public const string Name = "WinMemoryCleaner";
             public const string Shortcut = "内存助手.lnk";
             public const string LegacyShortcut = "Windows Memory Cleaner.lnk";

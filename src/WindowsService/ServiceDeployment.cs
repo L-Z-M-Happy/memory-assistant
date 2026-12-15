@@ -9,7 +9,7 @@ namespace WinMemoryCleaner
         internal static string Deploy(string source)
         {
             var directory = ProtectedFiles.EnsureDirectory(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Constants.App.Name, true);
-            var target = Path.Combine(directory, Constants.App.Name + ".exe");
+            var target = Path.Combine(directory, Constants.App.ExecutableFileName);
             if (File.Exists(target))
             {
                 ProtectedFiles.VerifyFile(target);
